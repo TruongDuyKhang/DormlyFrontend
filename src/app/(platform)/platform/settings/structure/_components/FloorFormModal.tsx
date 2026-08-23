@@ -19,7 +19,7 @@ interface FloorFormModalProps {
 export function FloorFormModal({ isOpen, floor, selectedBlock, blocks = [], onClose, onSave }: FloorFormModalProps) {
   const [formData, setFormData] = useState({
     blockId: '',
-    level: 1,
+    level: '1',
     description: '',
   });
 
@@ -27,19 +27,19 @@ export function FloorFormModal({ isOpen, floor, selectedBlock, blocks = [], onCl
     if (floor) {
       setFormData({
         blockId: floor.blockId,
-        level: floor.level,
+        level: String(floor.level),
         description: floor.description,
       });
     } else if (selectedBlock) {
       setFormData({
         blockId: selectedBlock.id,
-        level: 1,
+        level: '1',
         description: '',
       });
     } else {
       setFormData({
         blockId: blocks[0]?.id || '',
-        level: 1,
+        level: '1',
         description: '',
       });
     }
@@ -49,7 +49,9 @@ export function FloorFormModal({ isOpen, floor, selectedBlock, blocks = [], onCl
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(formData);
+    const levelNum = parseInt(formData.level);
+    if (!levelNum || levelNum < 1) return;
+    onSave({ blockId: formData.blockId, level: levelNum, description: formData.description });
     onClose();
   };
 
@@ -121,7 +123,7 @@ export function FloorFormModal({ isOpen, floor, selectedBlock, blocks = [], onCl
                   max="50"
                   required
                   value={formData.level}
-                  onChange={(e) => setFormData({ ...formData, level: parseInt(e.target.value) || 1 })}
+                  onChange={(e) => setFormData({ ...formData, level: e.target.value })}
                   className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm text-stone-700 focus:border-[#c3a26c] focus:outline-none"
                 />
               </div>

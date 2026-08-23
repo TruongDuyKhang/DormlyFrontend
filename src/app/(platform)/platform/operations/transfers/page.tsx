@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ArrowLeftRight, 
   CheckCircle2, 
@@ -13,7 +13,9 @@ import {
   Loader2, 
   Home,
   User,
-  DoorClosed
+  DoorClosed,
+  Wand2,
+  AlertCircle
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { transferRequestService } from '@/services/transferRequestService';
@@ -21,6 +23,7 @@ import { roomAssignmentService } from '@/services/roomAssignmentService';
 import { buildingService } from '@/services/buildingService';
 import { userService } from '@/services/userService';
 import type { TransferRequestResponseDto, UserResponseDto, BuildingNodeResponseDto } from '@/types/models';
+import { toast } from 'sonner';
 
 export default function AdminTransfersPage() {
   const [requests, setRequests] = useState<TransferRequestResponseDto[]>([]);
@@ -29,7 +32,12 @@ export default function AdminTransfersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRequest, setSelectedRequest] = useState<TransferRequestResponseDto | null>(null);
+  
+  // Modal states
+  const [manualModalReq, setManualModalReq] = useState<TransferRequestResponseDto | null>(null);
+  const [confirmRejectId, setConfirmRejectId] = useState<string | null>(null);
+  const [confirmAutoReq, setConfirmAutoReq] = useState<TransferRequestResponseDto | null>(null);
+  
   const [targetRoomNodeId, setTargetRoomNodeId] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -42,7 +50,7 @@ export default function AdminTransfersPage() {
         buildingService.listNodes(),
       ]);
 
-      let loadedRequests = transfersRes.status === 'fulfilled' && transfersRes.value && Array.isArray(transfersRes.value) ? transfersRes.value : [];
+      const loadedRequests = transfersRes.status === 'fulfilled' && transfersRes.value && Array.isArray(transfersRes.value) ? transfersRes.value : [];
       const loadedUsers = usersRes.status === 'fulfilled' && usersRes.value && Array.isArray(usersRes.value) ? usersRes.value : [];
       const allNodes = nodesRes.status === 'fulfilled' && nodesRes.value && Array.isArray(nodesRes.value) ? nodesRes.value : [];
 
@@ -57,6 +65,7 @@ export default function AdminTransfersPage() {
       }
     } catch (e) {
       console.error('Failed to load transfers:', e);
+      toast.error('Không thể tải danh sách yêu cầu chuyển phòng');
     } finally {
       setIsLoading(false);
     }
@@ -66,28 +75,69 @@ export default function AdminTransfersPage() {
     loadData();
   }, [loadData]);
 
-  const handleApproveAndAssign = async (req: TransferRequestResponseDto) => {
-    if (!targetRoomNodeId) return;
+  // Manual Assign
+  const handleApproveAndAssignManual = async (req: TransferRequestResponseDto) => {
+    if (!targetRoomNodeId) {
+      toast.error('Vui lòng chọn phòng cần xếp!');
+      return;
+    }
+    const targetRoom = rooms.find(r => r.id === targetRoomNodeId);
     setIsProcessing(true);
     try {
-      // Update transfer request status to APPROVED (Backend automatically invokes assignManual)
       await transferRequestService.updateStatus(req.id, {
         status: 'APPROVED' as any,
         toRoomId: targetRoomNodeId,
-        adminNotes: `Đã duyệt và xếp phòng mới: ${targetRoomNodeId}`,
+        adminNotes: `Duyệt thủ công phòng ${targetRoom?.name || targetRoomNodeId}`,
       } as any);
 
       setRequests((prev) =>
-        prev.map((r) => (r.id === req.id ? { ...r, status: 'APPROVED' as any } : r))
+        prev.map((r) => (r.id === req.id ? { ...r, status: 'APPROVED' as any, toRoomId: targetRoomNodeId } : r))
       );
-      setSelectedRequest(null);
-    } catch (e) {
+      toast.success(`Đã duyệt và gán thủ công sinh viên vào phòng ${targetRoom?.name || 'mới'}!`);
+      setManualModalReq(null);
+    } catch (e: any) {
       console.error('Failed to approve transfer:', e);
+      toast.error(e?.response?.data?.message || 'Lỗi khi gán phòng thủ công!');
     } finally {
       setIsProcessing(false);
     }
   };
 
+  // Auto Assign
+  const handleAutoAssign = async (req: TransferRequestResponseDto) => {
+    // Find first room with capacity
+    const availableRoom = rooms.find(r => (r.maxCapacity || 4) > (r.currentOccupancy || 0));
+    const selectedRoomId = req.toRoomId || availableRoom?.id || rooms[0]?.id;
+    const selectedRoom = rooms.find(r => r.id === selectedRoomId);
+
+    if (!selectedRoomId) {
+      toast.error('Không tìm thấy phòng trống thích hợp để tự động xếp!');
+      setConfirmAutoReq(null);
+      return;
+    }
+
+    setIsProcessing(true);
+    try {
+      await transferRequestService.updateStatus(req.id, {
+        status: 'APPROVED' as any,
+        toRoomId: selectedRoomId,
+        adminNotes: 'Hệ thống tự động xếp phòng trống thích hợp',
+      } as any);
+
+      setRequests((prev) =>
+        prev.map((r) => (r.id === req.id ? { ...r, status: 'APPROVED' as any, toRoomId: selectedRoomId } : r))
+      );
+      toast.success(`Tự động xếp phòng thành công! Sinh viên được gán vào phòng ${selectedRoom?.name || selectedRoomId}.`);
+      setConfirmAutoReq(null);
+    } catch (e: any) {
+      console.error('Failed to auto assign transfer:', e);
+      toast.error(e?.response?.data?.message || 'Tự động xếp phòng thất bại!');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  // Reject
   const handleReject = async (id: string) => {
     setIsProcessing(true);
     try {
@@ -98,14 +148,18 @@ export default function AdminTransfersPage() {
       setRequests((prev) =>
         prev.map((r) => (r.id === id ? { ...r, status: 'REJECTED' as any } : r))
       );
-    } catch (e) {
+      toast.success('Đã từ chối yêu cầu chuyển phòng!');
+      setConfirmRejectId(null);
+    } catch (e: any) {
       console.error('Failed to reject transfer:', e);
+      toast.error(e?.response?.data?.message || 'Từ chối yêu cầu thất bại!');
     } finally {
       setIsProcessing(false);
     }
   };
 
   const userMap = new Map(users.map((u) => [u.id, u]));
+  const roomMap = new Map(rooms.map((r) => [r.id, r]));
 
   const filtered = requests.filter((req) => {
     if (filterStatus !== 'ALL' && req.status !== filterStatus) return false;
@@ -139,10 +193,10 @@ export default function AdminTransfersPage() {
               Room Management
             </div>
             <h1 className="text-3xl font-semibold leading-[1.02] tracking-tight text-[#28241f] md:text-5xl">
-              Transfer Requests
+              Room Transfer Requests
             </h1>
             <p className="mt-2 text-sm text-stone-600">
-              Review room change petitions and allocate students to new residence slots.
+              Quản lý nguyện vọng đổi phòng của sinh viên và phân bổ phòng ở phù hợp.
             </p>
           </div>
 
@@ -204,18 +258,19 @@ export default function AdminTransfersPage() {
             {filtered.map((req) => {
               const u = userMap.get((req as any).userId);
               const isPending = req.status === 'PENDING';
+              const preferredRoom = req.toRoomId ? roomMap.get(req.toRoomId)?.name || req.toRoomId : null;
 
               return (
                 <div
                   key={req.id}
                   className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-white/60 bg-white/40 p-4 backdrop-blur-sm shadow-sm hover:border-[#c3a26c]/60 transition"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#c3a26c]/10 text-[#c3a26c]">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#c3a26c]/10 text-[#c3a26c]">
                       <ArrowLeftRight className="h-6 w-6" />
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold text-stone-800 text-base">
                           {u?.fullName || 'Resident Applicant'}
                         </span>
@@ -230,24 +285,43 @@ export default function AdminTransfersPage() {
                           {req.status}
                         </span>
                       </div>
-                      <p className="text-xs text-stone-600 mt-1 max-w-xl">
-                        Reason: <span className="text-stone-800 font-medium">{req.reason || 'No specific reason provided'}</span>
+                      
+                      {/* Preferred Room display */}
+                      <div className="flex items-center gap-2 text-xs font-medium text-[#c3a26c]">
+                        <Home className="h-3.5 w-3.5" />
+                        <span>Nguyện vọng phòng: <strong className="text-stone-900">{preferredRoom ? `Phòng ${preferredRoom}` : 'Tự chọn phòng phù hợp'}</strong></span>
+                      </div>
+
+                      <p className="text-xs text-stone-600 max-w-xl">
+                        Lý do: <span className="text-stone-800 font-medium">{req.reason || 'Không ghi rõ lý do'}</span>
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
                     {isPending && (
                       <>
+                        {/* Auto Assign Button */}
                         <button
-                          onClick={() => setSelectedRequest(req)}
-                          className="flex items-center gap-1 rounded-xl bg-[#c3a26c] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#b08f5a] shadow-sm transition"
+                          onClick={() => setConfirmAutoReq(req)}
+                          className="flex items-center gap-1.5 rounded-xl border border-[#c3a26c] bg-[#c3a26c]/15 px-3 py-2 text-xs font-semibold text-[#8b6935] hover:bg-[#c3a26c]/25 transition"
                         >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          Approve & Assign Room
+                          <Wand2 className="h-3.5 w-3.5" />
+                          Auto Assign
                         </button>
+
+                        {/* Manual Assign Button */}
                         <button
-                          onClick={() => handleReject(req.id)}
+                          onClick={() => setManualModalReq(req)}
+                          className="flex items-center gap-1.5 rounded-xl bg-[#c3a26c] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#b08f5a] shadow-sm transition"
+                        >
+                          <DoorClosed className="h-3.5 w-3.5" />
+                          Manual Assign
+                        </button>
+
+                        {/* Reject Button */}
+                        <button
+                          onClick={() => setConfirmRejectId(req.id)}
                           className="flex items-center gap-1 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition"
                         >
                           <XCircle className="h-3.5 w-3.5" />
@@ -263,20 +337,20 @@ export default function AdminTransfersPage() {
         )}
       </div>
 
-      {/* Assign Room Modal */}
-      {selectedRequest && (
+      {/* Manual Assign Room Modal */}
+      {manualModalReq && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4">
             <div className="border-b pb-3">
-              <h3 className="font-bold text-lg text-stone-800">Approve & Assign Room</h3>
+              <h3 className="font-bold text-lg text-stone-800">Manual Assign Room</h3>
               <p className="text-xs text-stone-500 mt-0.5">
-                Allocate resident to a new room slot in the dormitory.
+                Chọn phòng cụ thể để xếp cho sinh viên.
               </p>
             </div>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-stone-600 mb-1">Target Room</label>
+                <label className="block text-xs font-semibold text-stone-600 mb-1">Chọn Phòng Mục Tiêu</label>
                 <select
                   value={targetRoomNodeId}
                   onChange={(e) => setTargetRoomNodeId(e.target.value)}
@@ -284,7 +358,7 @@ export default function AdminTransfersPage() {
                 >
                   {rooms.map((r) => (
                     <option key={r.id} value={r.id}>
-                      Phòng {r.name} (Sức chứa: {r.maxCapacity || 4} chỗ)
+                      Phòng {r.name} (Chỗ trống: {(r.maxCapacity || 4) - (r.currentOccupancy || 0)} / {r.maxCapacity || 4})
                     </option>
                   ))}
                 </select>
@@ -293,18 +367,90 @@ export default function AdminTransfersPage() {
 
             <div className="flex justify-end gap-2 pt-2 border-t">
               <button
-                onClick={() => setSelectedRequest(null)}
+                onClick={() => setManualModalReq(null)}
                 className="rounded-xl border px-4 py-2 text-sm text-stone-600 hover:bg-stone-100"
               >
-                Cancel
+                Hủy
               </button>
               <button
-                onClick={() => handleApproveAndAssign(selectedRequest)}
+                onClick={() => handleApproveAndAssignManual(manualModalReq)}
                 disabled={isProcessing}
                 className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 shadow-sm"
               >
-                <CheckCircle2 className="h-4 w-4" />
-                Confirm Transfer
+                {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                Xác nhận gán phòng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Auto Assign Confirm Modal */}
+      {confirmAutoReq && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-center gap-3 border-b pb-3 text-stone-800">
+              <Wand2 className="h-6 w-6 text-[#c3a26c]" />
+              <div>
+                <h3 className="font-bold text-lg">Xác nhận Auto Assign</h3>
+                <p className="text-xs text-stone-500">Tự động chọn phòng phù hợp nhất</p>
+              </div>
+            </div>
+
+            <p className="text-sm text-stone-600">
+              Hệ thống sẽ tự động tìm phòng phù hợp còn chỗ trống và xếp sinh viên vào. Bạn có chắc chắn muốn tiến hành?
+            </p>
+
+            <div className="flex justify-end gap-2 pt-2 border-t">
+              <button
+                onClick={() => setConfirmAutoReq(null)}
+                className="rounded-xl border px-4 py-2 text-sm text-stone-600 hover:bg-stone-100"
+              >
+                Hủy
+              </button>
+              <button
+                onClick={() => handleAutoAssign(confirmAutoReq)}
+                disabled={isProcessing}
+                className="flex items-center gap-1.5 rounded-xl bg-[#c3a26c] px-5 py-2 text-sm font-semibold text-white hover:bg-[#b08f5a] shadow-sm"
+              >
+                {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+                Xác nhận Auto Assign
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Reject Modal */}
+      {confirmRejectId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-center gap-3 border-b pb-3 text-rose-600">
+              <AlertCircle className="h-6 w-6" />
+              <div>
+                <h3 className="font-bold text-lg text-stone-800">Từ chối chuyển phòng</h3>
+                <p className="text-xs text-stone-500">Xác nhận từ chối yêu cầu</p>
+              </div>
+            </div>
+
+            <p className="text-sm text-stone-600">
+              Bạn có chắc chắn muốn từ chối yêu cầu chuyển phòng này không?
+            </p>
+
+            <div className="flex justify-end gap-2 pt-2 border-t">
+              <button
+                onClick={() => setConfirmRejectId(null)}
+                className="rounded-xl border px-4 py-2 text-sm text-stone-600 hover:bg-stone-100"
+              >
+                Hủy
+              </button>
+              <button
+                onClick={() => handleReject(confirmRejectId)}
+                disabled={isProcessing}
+                className="flex items-center gap-1.5 rounded-xl bg-rose-600 px-5 py-2 text-sm font-semibold text-white hover:bg-rose-700 shadow-sm"
+              >
+                {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />}
+                Xác nhận từ chối
               </button>
             </div>
           </div>
@@ -313,3 +459,4 @@ export default function AdminTransfersPage() {
     </motion.div>
   );
 }
+

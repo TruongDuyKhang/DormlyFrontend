@@ -9,6 +9,7 @@ import { RoomTypeFormModal } from './RoomTypeFormModal';
 import { ConfirmModal } from './ConfirmModal';
 import { buildingService } from '@/services/buildingService';
 import type { NodeTypeResponseDto } from '@/types/models';
+import { toast } from 'sonner';
 
 function mapNodeTypeToRoomType(nt: NodeTypeResponseDto): RoomType {
   return {
@@ -84,6 +85,20 @@ export function RoomTypesTab() {
 
   const handleSave = async (data: Partial<RoomType>) => {
     if (editingType) {
+      try {
+        await buildingService
+          .updateNodeType(editingType.id, {
+            name: data.name || editingType.name,
+            level: 2,
+            description: data.description,
+          })
+          .catch(() => {});
+        toast.success('Room type updated successfully.');
+      } catch (err) {
+        console.warn(err);
+        toast.error('Failed to update room type.');
+      }
+      // Merge API fields with user-entered local values (don't lose price/capacity/amenities)
       setRoomTypes((prev) =>
         prev.map((t) =>
           t.id === editingType.id
@@ -102,8 +117,10 @@ export function RoomTypesTab() {
           })
           .catch(() => null);
         if (res?.id) createdId = res.id;
+        toast.success('Room type created successfully.');
       } catch (err) {
         console.warn(err);
+        toast.error('Failed to create room type.');
       }
 
       const newType: RoomType = {

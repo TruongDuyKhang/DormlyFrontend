@@ -10,6 +10,7 @@ import { ConfirmModal } from './ConfirmModal';
 import { buildingService } from '@/services/buildingService';
 import { roomAssignmentService } from '@/services/roomAssignmentService';
 import type { BuildingNodeResponseDto } from '@/types/models';
+import { toast } from 'sonner';
 
 export function BlocksTab() {
   const [blocks, setBlocks] = useState<Block[]>([]);
@@ -83,7 +84,7 @@ export function BlocksTab() {
             id: bNode.id,
             name: bNode.name,
             code: bNode.name.toUpperCase().replace(/\s+/g, '-'),
-            description: bNode.description || 'Khu nhà ở sinh viên hiện đại.',
+            description: bNode.description || 'Modern student residence building.',
             genderRestriction: (bNode.genderPolicy?.toLowerCase() as any) || 'all',
             status: 'active' as const,
             floorCount: floorNodes.length || 4,
@@ -128,8 +129,10 @@ export function BlocksTab() {
     if (deletingId) {
       try {
         await buildingService.deleteNode(deletingId).catch(() => {});
+        toast.success('Block deleted successfully.');
       } catch (err) {
         console.warn('API delete node error:', err);
+        toast.error('Failed to delete block.');
       }
       setBlocks((prev) => prev.filter((b) => b.id !== deletingId));
       setDeletingId(null);
@@ -149,8 +152,10 @@ export function BlocksTab() {
             description: data.description,
           })
           .catch(() => {});
+        toast.success('Block updated successfully.');
       } catch (err) {
         console.warn('API update node error:', err);
+        toast.error('Failed to update block.');
       }
 
       setBlocks((prev) =>
@@ -168,21 +173,26 @@ export function BlocksTab() {
         const res = await buildingService
           .createNode({
             nodeTypeId: bType?.id || 'type-block',
-            name: data.name || 'Tòa Mới',
+            name: data.name || 'New Block',
             genderPolicy: data.genderRestriction?.toUpperCase() as any || 'ALL',
             status: data.status === 'active' ? 'AVAILABLE' : 'INACTIVE',
             description: data.description,
           })
-          .catch(() => null);
+          .catch((err: any) => {
+            throw err;
+          });
         if (res?.id) createdId = res.id;
-      } catch (err) {
+        toast.success('Block created successfully.');
+      } catch (err: any) {
         console.warn('API create node error:', err);
+        toast.error(err?.response?.data?.message || 'Failed to create block. Please check required fields.');
+        return;
       }
 
       const newBlock: Block = {
         id: createdId,
-        name: data.name || 'Tòa Mới',
-        code: data.code || (data.name ? data.name.toUpperCase().replace(/\s+/g, '-') : 'TOA-MOI'),
+        name: data.name || 'New Block',
+        code: data.code || (data.name ? data.name.toUpperCase().replace(/\s+/g, '-') : 'NEW-BLOCK'),
         description: data.description || '',
         genderRestriction: data.genderRestriction || 'all',
         status: data.status || 'active',

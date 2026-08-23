@@ -81,12 +81,18 @@ export default function AdminInvoicesPage() {
       toast.error('Vui lòng chọn sinh viên / phòng ở để phát hành hóa đơn!');
       return;
     }
+    const parsedAmount = Number(invoiceForm.amount);
+    if (!parsedAmount || isNaN(parsedAmount) || parsedAmount <= 0) {
+      toast.error('Số tiền hóa đơn phải lớn hơn 0 VND!');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const created = await invoiceService.createInvoice({
         roomAssignmentId: invoiceForm.roomAssignmentId,
         feeCategory: invoiceForm.feeCategory as any,
-        amount: Number(invoiceForm.amount),
+        amount: parsedAmount,
         month: invoiceForm.month,
         notes: invoiceForm.notes,
       });
@@ -373,8 +379,8 @@ export default function AdminInvoicesPage() {
                   required
                   min={1000}
                   step={10000}
-                  value={invoiceForm.amount}
-                  onChange={(e) => setInvoiceForm({ ...invoiceForm, amount: Number(e.target.value) })}
+                  value={invoiceForm.amount || ''}
+                  onChange={(e) => setInvoiceForm({ ...invoiceForm, amount: e.target.value === '' ? '' as any : Number(e.target.value) })}
                   className="w-full rounded-xl border border-stone-300 p-2.5 text-sm focus:border-[#c3a26c] focus:outline-none"
                 />
               </div>

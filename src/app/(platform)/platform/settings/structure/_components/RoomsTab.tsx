@@ -12,6 +12,7 @@ import { buildingService } from '@/services/buildingService';
 import { roomAssignmentService } from '@/services/roomAssignmentService';
 import { userService } from '@/services/userService';
 import { studentProfileService } from '@/services/studentProfileService';
+import { toast } from 'sonner';
 
 interface DropdownOption {
   value: string;
@@ -65,7 +66,7 @@ function CustomDropdown({
       </button>
       
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-1 z-20 max-h-60 overflow-y-auto rounded-xl border border-stone-200 bg-white shadow-lg">
+        <div className="absolute top-full left-0 right-0 mt-1 z-50 max-h-60 overflow-y-auto rounded-xl border border-stone-200 bg-white shadow-lg">
           {options.map((option) => (
             <button
               key={option.value}
@@ -323,8 +324,10 @@ export function RoomsTab() {
     if (deletingId) {
       try {
         await buildingService.deleteNode(deletingId).catch(() => {});
+        toast.success('Room deleted successfully.');
       } catch (err) {
         console.warn(err);
+        toast.error('Failed to delete room.');
       }
       setRooms((prev) => prev.filter((r) => r.id !== deletingId));
       setDeletingId(null);

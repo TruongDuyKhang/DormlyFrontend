@@ -15,12 +15,11 @@ interface FilterBarProps {
 }
 
 const categories: { value: TicketCategory; label: string }[] = [
-  { value: 'electrical', label: 'Electrical' },
-  { value: 'ac', label: 'Air Conditioner' },
-  { value: 'plumbing', label: 'Plumbing' },
-  { value: 'internet', label: 'Internet' },
-  { value: 'lock', label: 'Door Lock' },
-  { value: 'bathroom', label: 'Bathroom' },
+  { value: 'maintenance', label: 'Maintenance' },
+  { value: 'facility', label: 'Facility' },
+  { value: 'roommate', label: 'Roommate' },
+  { value: 'security', label: 'Security' },
+  { value: 'billing', label: 'Billing' },
   { value: 'other', label: 'Other' },
 ];
 

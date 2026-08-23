@@ -76,18 +76,23 @@ export default function AccountPage() {
     faculty: 'Khoa Cong nghe Thong tin',
     major: profile?.major || '',
     academicYear: profile?.startYear
-      ? `${new Date().getFullYear() - profile.startYear + 1}`
-      : '',
+      ? `${Math.min(5, Math.max(1, new Date().getFullYear() - profile.startYear + 1))}`
+      : '1',
     avatar:
       user?.avatar ||
       `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.fullName || 'User')}&background=9d7443&color=fff&size=80`,
   };
 
-  const emergencyContact: EmergencyContactType = {
-    name: 'Phu huynh sinh vien',
-    phoneNumber: '—',
-    relationship: 'Bo / Me',
+  // Emergency contact — only show if real data exists (not placeholder)
+  const emergencyContactRaw = {
+    name: (user as any)?.emergencyContactName || '',
+    phoneNumber: (user as any)?.emergencyContactPhone || '',
+    relationship: (user as any)?.emergencyContactRelationship || '',
   };
+  const hasEmergencyContact = !!(emergencyContactRaw.name && emergencyContactRaw.phoneNumber);
+  const emergencyContact: EmergencyContactType = hasEmergencyContact
+    ? emergencyContactRaw
+    : { name: '', phoneNumber: '', relationship: '' };
 
   const handleUpdatePersonalInfo = async (updatedData: Partial<Student>) => {
     try {
@@ -183,7 +188,14 @@ export default function AccountPage() {
         <ProfileHeader student={student} />
         <PersonalInfo student={student} onUpdate={handleUpdatePersonalInfo} />
         <AcademicInfo student={student} />
-        <EmergencyContact contact={emergencyContact} />
+        {hasEmergencyContact ? (
+          <EmergencyContact contact={emergencyContact} />
+        ) : (
+          <div className="rounded-xl border-2 border-dashed border-stone-300/80 bg-white/60 p-5 text-center">
+            <p className="text-sm text-stone-500">Chưa có thông tin liên hệ khẩn cấp</p>
+            <p className="text-xs text-stone-400 mt-1">Liên hệ quản lý để cập nhật thông tin này</p>
+          </div>
+        )}
         <SecuritySettings user={user} />
       </div>
     </div>

@@ -135,9 +135,11 @@ export default function StudentDocumentsPage() {
                             ? `Uploaded on ${formatDate(document.updatedAt)}`
                             : "Not uploaded yet"}
                         </p>
-                        {document.status === "REJECTED" && document.rejectReason && (
-                          <p className="mt-1 text-xs text-rose-600 font-medium">
-                            Lý do từ chối: {document.rejectReason}
+                        {document.status === "REJECTED" && (
+                          <p className="mt-1 text-sm text-rose-600 font-medium break-words whitespace-pre-wrap">
+                            {document.rejectReason
+                              ? `Lý do từ chối: ${document.rejectReason}`
+                              : 'Tài liệu bị từ chối. Vui lòng liên hệ quản lý để biết lý do.'}
                           </p>
                         )}
                       </div>

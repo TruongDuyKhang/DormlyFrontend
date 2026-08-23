@@ -3,10 +3,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { Receipt, CheckCircle2, Clock, DollarSign, RefreshCw, Loader2, CreditCard } from 'lucide-react';
+import { Receipt, CheckCircle2, Clock, DollarSign, Loader2, CreditCard } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { invoiceService } from '@/services/invoiceService';
 import type { InvoiceResponseDto } from '@/types/models';
+import { ResidenceTabs } from '../_components/residence-tabs';
 
 export default function StudentInvoicesPage() {
   const [invoices, setInvoices] = useState<InvoiceResponseDto[]>([]);
@@ -35,7 +36,7 @@ export default function StudentInvoicesPage() {
   return (
     <div className="space-y-6 pb-24 lg:pb-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-500">
             Residence Billing
@@ -47,14 +48,7 @@ export default function StudentInvoicesPage() {
             View your dormitory accommodation fees, utility charges, and payment receipts.
           </p>
         </div>
-
-        <button
-          onClick={loadInvoices}
-          className="flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white/70 px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-white transition shadow-sm self-start"
-        >
-          <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin")} />
-          Sync Invoices
-        </button>
+        <ResidenceTabs />
       </div>
 
       {/* Outstanding Summary */}

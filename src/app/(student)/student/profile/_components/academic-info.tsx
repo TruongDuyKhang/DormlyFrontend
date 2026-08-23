@@ -10,13 +10,16 @@ interface AcademicInfoProps {
 
 export function AcademicInfo({ student }: AcademicInfoProps) {
   const getAcademicYearLabel = (year: string) => {
-    switch (year) {
-      case '1': return '1st Year';
-      case '2': return '2nd Year';
-      case '3': return '3rd Year';
-      case '4': return '4th Year';
-      case '5': return '5th Year';
-      default: return `${year}th Year`;
+    const n = parseInt(year);
+    if (!n || n < 1) return '1st Year';
+    if (n > 5) return '5th Year';
+    switch (n) {
+      case 1: return '1st Year';
+      case 2: return '2nd Year';
+      case 3: return '3rd Year';
+      case 4: return '4th Year';
+      case 5: return '5th Year';
+      default: return '1st Year';
     }
   };
 

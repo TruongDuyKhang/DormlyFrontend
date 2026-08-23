@@ -163,17 +163,21 @@ export function CreateRequestModal({
     setIsSubmitting(true);
     try {
       if (category === "TRANSFER") {
+        // Room transfer goes through transfer request service only
         await transferRequestService.submitRequest({
           reason: `${title.trim()}: ${description.trim()}`,
         });
+        handleClose();
+        return;
       }
       await onCreate(
         { category, title: title.trim(), description: description.trim() },
         attachments,
       );
       handleClose();
-    } catch (e) {
+    } catch (e: any) {
       console.error("Failed to submit request:", e);
+      alert(e?.response?.data?.message || e?.message || "Gửi yêu cầu thất bại, vui lòng thử lại!");
     } finally {
       setIsSubmitting(false);
     }

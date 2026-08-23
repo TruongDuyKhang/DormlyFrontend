@@ -12,15 +12,17 @@ import { auditLogService } from '@/services/auditLogService';
 import type { AuditLogResponseDto } from '@/types/models';
 
 function mapAuditToActivityLog(dto: AuditLogResponseDto): ActivityLog {
+  // Use actorName/actor field if available, fallback to userId
+  const userDisplay = (dto as any).actorName || (dto as any).actor || (dto as any).username || dto.userId || 'System';
   return {
     id: dto.id,
     timestamp: dto.createdAt,
-    user: dto.userId || 'Admin User',
+    user: userDisplay,
     role: 'admin',
     action: dto.action || 'System Operation',
     module: dto.entityType || 'System',
     details: dto.newValue || dto.oldValue || `Executed ${dto.action} on ${dto.entityType || 'Entity'}`,
-    ipAddress: dto.ipAddress || '127.0.0.1',
+    ipAddress: (dto as any).ipAddress || '127.0.0.1',
     status: 'success',
   };
 }
@@ -61,6 +63,12 @@ export function ActivityLogsTab() {
   useEffect(() => {
     loadLogs();
   }, [loadLogs]);
+
+  // Trigger search reactively whenever filters or search query changes
+  useEffect(() => {
+    handleSearch();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, filters, activities]);
 
   const handleSearch = () => {
     let filtered = [...activities];

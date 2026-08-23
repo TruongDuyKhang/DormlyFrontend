@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { rbacService } from '@/services/rbacService';
 import { userService } from '@/services/userService';
 import type { RoleResponseDto, PermissionResponseDto, UserResponseDto } from '@/types/models';
+import { toast } from 'sonner';
 
 type TabType = 'user-roles' | 'roles' | 'permissions';
 
@@ -106,23 +107,28 @@ export default function RolesPermissionsPage() {
       if (editingRole) {
         const res = await rbacService.updateRole(editingRole.id, roleForm);
         setRoles((prev) => prev.map((r) => (r.id === editingRole.id ? res : r)));
+        toast.success('Role updated successfully.');
       } else {
         const res = await rbacService.createRole(roleForm);
         setRoles((prev) => [...prev, res]);
+        toast.success('Role created successfully.');
       }
       setIsRoleModalOpen(false);
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
+      toast.error(e?.response?.data?.message || 'Failed to save role.');
     }
   };
 
   const handleDeleteRole = async (id: string) => {
-    if (confirm('Are you sure you want to delete this role?')) {
+    if (confirm('Are you sure you want to delete this role? This action cannot be undone.')) {
       try {
         await rbacService.deleteRole(id);
         setRoles((prev) => prev.filter((r) => r.id !== id));
-      } catch (e) {
+        toast.success('Role deleted.');
+      } catch (e: any) {
         console.error(e);
+        toast.error(e?.response?.data?.message || 'Cannot delete this role. It may be a system role or currently assigned to users.');
       }
     }
   };
@@ -133,13 +139,16 @@ export default function RolesPermissionsPage() {
       if (editingPerm) {
         const res = await rbacService.updatePermission(editingPerm.id, permForm);
         setPermissions((prev) => prev.map((p) => (p.id === editingPerm.id ? res : p)));
+        toast.success('Permission updated successfully.');
       } else {
         const res = await rbacService.createPermission(permForm);
         setPermissions((prev) => [...prev, res]);
+        toast.success('Permission created successfully.');
       }
       setIsPermModalOpen(false);
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
+      toast.error(e?.response?.data?.message || 'Failed to save permission.');
     }
   };
 
@@ -148,8 +157,10 @@ export default function RolesPermissionsPage() {
       try {
         await rbacService.deletePermission(id);
         setPermissions((prev) => prev.filter((p) => p.id !== id));
-      } catch (e) {
+        toast.success('Permission deleted.');
+      } catch (e: any) {
         console.error(e);
+        toast.error(e?.response?.data?.message || 'Cannot delete this permission.');
       }
     }
   };

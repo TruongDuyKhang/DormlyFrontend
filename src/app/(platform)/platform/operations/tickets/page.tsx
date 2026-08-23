@@ -31,11 +31,21 @@ function mapDtoToTicket(dto: TicketSummaryResponseDto): Ticket {
   else if (dto.status === 'RESOLVED') status = 'done';
   else if (dto.status === 'CLOSED') status = 'rejected';
 
+  // If there are assignees and status is still OPEN, treat as assigned
+  if (dto.status === 'OPEN' && dto.assignees && dto.assignees.length > 0) {
+    status = 'assigned';
+  }
+
   let priority: TicketPriority = 'medium';
   if (dto.priority === 'CRITICAL' || dto.priority === 'HIGH') priority = 'high';
   else if (dto.priority === 'LOW') priority = 'low';
 
   const creationTime = parseDateSecure(dto.createdAt);
+
+  // Parse buildingNodeName like "C210" → block="C", floor=2, room="C210"
+  const nodeName = dto.buildingNodeName || '';
+  const blockPrefix = nodeName.match(/^([A-Za-z]+)/)?.[1] || nodeName;
+  const floorNum = parseInt(nodeName.replace(/^[A-Za-z]+/, '').charAt(0)) || 1;
 
   return {
     id: dto.id,
@@ -44,10 +54,10 @@ function mapDtoToTicket(dto: TicketSummaryResponseDto): Ticket {
     category: (dto.category?.toLowerCase() as any) || 'other',
     priority,
     status,
-    blockId: 'b-1',
-    blockName: dto.buildingNodeName || 'Building A',
-    floorLevel: 1,
-    roomNumber: dto.buildingNodeName || 'Room 101',
+    blockId: blockPrefix,
+    blockName: blockPrefix ? `Block ${blockPrefix}` : 'Building A',
+    floorLevel: floorNum,
+    roomNumber: nodeName,
     createdBy: {
       id: dto.reporterName || 'resident',
       name: dto.reporterName || 'Resident',
@@ -237,7 +247,15 @@ export default function TicketsPage() {
   const filteredTickets = useMemo(() => {
     let filtered = [...tickets];
 
-    if (statusFilter) {
+    if (statusFilter === 'overdue') {
+      // Overdue: tickets with expired deadline that are not done/rejected
+      filtered = filtered.filter((ticket) =>
+        ticket.status !== 'done' &&
+        ticket.status !== 'rejected' &&
+        ticket.deadline &&
+        new Date(ticket.deadline) < new Date()
+      );
+    } else if (statusFilter) {
       filtered = filtered.filter((ticket) => ticket.status === statusFilter);
     }
 
@@ -262,7 +280,8 @@ export default function TicketsPage() {
     }
 
     if (filters.roomNumber) {
-      filtered = filtered.filter((ticket) => ticket.roomNumber.includes(filters.roomNumber));
+      const roomQuery = filters.roomNumber.toLowerCase();
+      filtered = filtered.filter((ticket) => ticket.roomNumber.toLowerCase().includes(roomQuery));
     }
 
     if (filters.category) {

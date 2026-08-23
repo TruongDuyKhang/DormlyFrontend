@@ -16,23 +16,32 @@ const ITEMS_PER_PAGE = 10;
 
 function formatDateTime(timestamp: string) {
   const date = new Date(timestamp);
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
+  // Use Vietnam timezone (UTC+7) for all comparisons and display
+  const nowVN = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' }));
+  const dateVN = new Date(date.toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' }));
+  const todayVN = new Date(nowVN);
+  todayVN.setHours(0, 0, 0, 0);
+  const yesterdayVN = new Date(todayVN);
+  yesterdayVN.setDate(yesterdayVN.getDate() - 1);
 
-  const hours = date.getHours().toString().padStart(2, '0');
-  const minutes = date.getMinutes().toString().padStart(2, '0');
-  const timeString = `${hours}:${minutes}`;
+  const timeString = dateVN.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Ho_Chi_Minh',
+  });
 
-  if (date.toDateString() === today.toDateString()) {
+  if (dateVN >= todayVN) {
     return `Today, ${timeString}`;
-  } else if (date.toDateString() === yesterday.toDateString()) {
+  } else if (dateVN >= yesterdayVN) {
     return `Yesterday, ${timeString}`;
   }
-  
-  const month = (date.getMonth() + 1).toString().padStart(2, '0');
-  const day = date.getDate().toString().padStart(2, '0');
-  return `${month}/${day}, ${timeString}`;
+
+  return dateVN.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: 'Asia/Ho_Chi_Minh',
+  }) + `, ${timeString}`;
 }
 
 function getStatusBadge(status: string) {

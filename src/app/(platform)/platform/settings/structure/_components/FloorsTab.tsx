@@ -10,6 +10,7 @@ import { ConfirmModal } from './ConfirmModal';
 import { buildingService } from '@/services/buildingService';
 import { roomAssignmentService } from '@/services/roomAssignmentService';
 import type { BuildingNodeResponseDto } from '@/types/models';
+import { toast } from 'sonner';
 
 export function FloorsTab() {
   const [floors, setFloors] = useState<Floor[]>([]);
@@ -126,8 +127,10 @@ export function FloorsTab() {
     if (deletingId) {
       try {
         await buildingService.deleteNode(deletingId).catch(() => {});
+        toast.success('Floor deleted successfully.');
       } catch (err) {
         console.warn(err);
+        toast.error('Failed to delete floor.');
       }
       setFloors((prev) => prev.filter((f) => f.id !== deletingId));
       setDeletingId(null);
@@ -142,22 +145,22 @@ export function FloorsTab() {
         await buildingService
           .updateNode(editingFloor.id, {
             nodeTypeId: 'type-floor',
-            name: `Tầng ${data.level}`,
+            name: `Floor ${data.level}`,
             parentId: data.blockId,
             description: data.description,
-          })
-          .catch(() => {});
-      } catch (err) {
+          });
+        toast.success('Floor updated successfully.');
+        setFloors((prev) =>
+          prev.map((f) =>
+            f.id === editingFloor.id
+              ? { ...f, ...data, blockName: block?.name || '', updatedAt: new Date().toISOString() }
+              : f
+          )
+        );
+      } catch (err: any) {
         console.warn(err);
+        toast.error(err?.response?.data?.message || 'Failed to update floor.');
       }
-
-      setFloors((prev) =>
-        prev.map((f) =>
-          f.id === editingFloor.id
-            ? { ...f, ...data, blockName: block?.name || '', updatedAt: new Date().toISOString() }
-            : f
-        )
-      );
     } else {
       let createdId = `floor-${Date.now()}`;
       try {
@@ -166,26 +169,27 @@ export function FloorsTab() {
         const res = await buildingService
           .createNode({
             nodeTypeId: fType?.id || 'type-floor',
-            name: `Tầng ${data.level}`,
+            name: `Floor ${data.level}`,
             parentId: data.blockId,
             description: data.description,
-          })
-          .catch(() => null);
+          });
         if (res?.id) createdId = res.id;
-      } catch (err) {
-        console.warn(err);
-      }
+        toast.success('Floor created successfully.');
 
-      const newFloor: Floor = {
-        id: createdId,
-        ...data,
-        blockName: block?.name || '',
-        roomCount: 0,
-        occupancyRate: 0,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      setFloors((prev) => [...prev, newFloor]);
+        const newFloor: Floor = {
+          id: createdId,
+          ...data,
+          blockName: block?.name || '',
+          roomCount: 0,
+          occupancyRate: 0,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        setFloors((prev) => [...prev, newFloor]);
+      } catch (err: any) {
+        console.warn(err);
+        toast.error(err?.response?.data?.message || 'Failed to create floor.');
+      }
     }
     setIsModalOpen(false);
   };

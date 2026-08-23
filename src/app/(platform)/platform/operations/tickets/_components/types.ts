@@ -2,7 +2,7 @@
 
 export type TicketPriority = 'high' | 'medium' | 'low';
 export type TicketStatus = 'pending' | 'assigned' | 'in_progress' | 'done' | 'rejected';
-export type TicketCategory = 'electrical' | 'ac' | 'plumbing' | 'internet' | 'lock' | 'bathroom' | 'other';
+export type TicketCategory = 'electrical' | 'ac' | 'plumbing' | 'internet' | 'lock' | 'bathroom' | 'maintenance' | 'facility' | 'roommate' | 'security' | 'billing' | 'other';
 
 export interface Attachment {
   id: string;
