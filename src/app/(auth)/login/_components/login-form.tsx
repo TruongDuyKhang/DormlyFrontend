@@ -15,21 +15,23 @@ import {
   Mail,
 } from "lucide-react";
 import { useAuth } from "@/app/(auth)/context/auth-context";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 const loginSchema = z.object({
-  email: z.string().email("Please enter a valid email address."),
-  password: z.string().min(6, "Password must be at least 6 characters."),
+  email: z.string().email("Email không hợp lệ / Invalid email"),
+  password: z.string().min(6, "Mật khẩu tối thiểu 6 ký tự / Password must be at least 6 characters"),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 function getErrorMessage(error: unknown) {
   if (error instanceof Error) return error.message;
-  return "Login failed. Please try again.";
+  return "Đăng nhập thất bại. Vui lòng thử lại.";
 }
 
 export function LoginForm() {
   const { login, loginWithGoogle } = useAuth();
+  const { t } = useLanguage();
   const [showPassword, setShowPassword] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -103,7 +105,7 @@ export function LoginForm() {
             htmlFor="email"
             className="block text-sm font-semibold text-stone-900"
           >
-            Email address
+            {t("auth.emailLabel", "Email address")}
           </label>
           <div className="relative">
             <Mail
@@ -114,7 +116,7 @@ export function LoginForm() {
               id="email"
               {...register("email")}
               type="email"
-              placeholder="name@dormly.edu"
+              placeholder={t("auth.emailPlaceholder", "name@dormly.edu")}
               autoComplete="email"
               aria-invalid={Boolean(errors.email)}
               className={`h-14 w-full rounded-2xl border bg-white pl-12 pr-4 text-base font-medium text-stone-950 shadow-sm outline-none transition placeholder:font-normal placeholder:text-stone-400 focus:bg-white focus:ring-2 focus:ring-[#c3a26c]/30 ${
@@ -134,7 +136,7 @@ export function LoginForm() {
             htmlFor="password"
             className="block text-sm font-semibold text-stone-900"
           >
-            Password
+            {t("auth.passwordLabel", "Password")}
           </label>
           <div className="relative">
             <Lock
@@ -145,7 +147,7 @@ export function LoginForm() {
               id="password"
               {...register("password")}
               type={showPassword ? "text" : "password"}
-              placeholder="Enter your password"
+              placeholder={t("auth.passwordPlaceholder", "Enter your password")}
               autoComplete="current-password"
               aria-invalid={Boolean(errors.password)}
               className={`h-14 w-full rounded-2xl border bg-white pl-12 pr-12 text-base font-medium text-stone-950 shadow-sm outline-none transition placeholder:font-normal placeholder:text-stone-400 focus:bg-white focus:ring-2 focus:ring-[#c3a26c]/30 ${
@@ -180,11 +182,11 @@ export function LoginForm() {
           {isSubmitting ? (
             <>
               <Loader2 className="size-4 animate-spin" strokeWidth={1.5} />
-              Signing in...
+              {t("auth.loggingIn", "Signing in...")}
             </>
           ) : (
             <>
-              Sign In
+              {t("auth.loginButton", "Sign In")}
               <ArrowRight
                 className="size-4 transition-transform group-hover:translate-x-1"
                 strokeWidth={1.5}

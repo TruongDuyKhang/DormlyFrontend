@@ -25,31 +25,18 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/_components/ui/popove
 import { LanguageSwitcher } from '@/_components/LanguageSwitcher';
 import { tokenService, decodeJWT } from '@/services/tokenService';
 import { useAuth } from '@/app/(auth)/context/auth-context';
+import { useLanguage } from '@/i18n/LanguageContext';
+import { announcementService } from '@/services/announcementService';
 
 interface HeaderProps {
   onMenuClick?: () => void;
 }
 
-import { announcementService } from '@/services/announcementService';
-
 export function Header({ onMenuClick }: HeaderProps) {
   const router = useRouter();
+  const { t, language } = useLanguage();
   const [mounted, setMounted] = useState(false);
-  const [liveNotifs, setLiveNotifs] = useState<Array<{ title: string; message: string; time: string; urgent: boolean }>>([
-    {
-      title: 'Hệ thống vận hành',
-      message: 'Toàn bộ 3 Tòa nhà A, B, C và 120 phòng đang hoạt động bình thường.',
-      time: 'Vừa xong',
-      urgent: false,
-    },
-    {
-      title: 'Tiếp nhận hồ sơ sinh viên',
-      message: 'Hệ thống sẵn sàng duyệt hồ sơ và phân phòng tự động.',
-      time: '15 phút trước',
-      urgent: false,
-    }
-  ]);
-  const [language, setLanguage] = useState({ code: 'en', label: 'English' });
+  const [liveNotifs, setLiveNotifs] = useState<Array<{ title: string; message: string; time: string; urgent: boolean }>>([]);
   const [userData, setUserData] = useState<{
     fullName: string;
     email: string;
@@ -67,22 +54,36 @@ export function Header({ onMenuClick }: HeaderProps) {
       if (data && data.length > 0) {
         setLiveNotifs(
           data.map((item: any) => ({
-            title: item.title || 'Thông báo KTX',
-            message: item.content || item.description || 'Thông báo mới từ Ban Quản trị',
+            title: item.title || t('common.notifications', 'Thông báo KTX'),
+            message: item.content || item.description || t('common.operationalUpdates', 'Cập nhật từ Ban Quản lý'),
             time: new Date(item.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             urgent: item.priority === 'CRITICAL' || item.priority === 'HIGH',
           }))
         );
+      } else {
+        setLiveNotifs([
+          {
+            title: t('common.systemNormal', 'Hệ thống vận hành bình thường'),
+            message: t('common.systemNormal', 'Toàn bộ các tòa nhà đang hoạt động ổn định.'),
+            time: 'Just now',
+            urgent: false,
+          }
+        ]);
       }
-    }).catch(() => {});
-  }, []);
+    }).catch(() => {
+      setLiveNotifs([
+        {
+          title: t('common.systemNormal', 'Hệ thống vận hành bình thường'),
+          message: t('common.systemNormal', 'Toàn bộ các tòa nhà đang hoạt động ổn định.'),
+          time: 'Just now',
+          urgent: false,
+        }
+      ]);
+    });
+  }, [language]);
 
   useEffect(() => {
     setMounted(true);
-    const savedLang = localStorage.getItem('dormly_language');
-    if (savedLang) {
-      setLanguage(savedLang === 'en' ? { code: 'en', label: 'English' } : { code: 'vi', label: 'Tiếng Việt' });
-    }
 
     try {
       const token = tokenService.getAccessToken();
@@ -117,10 +118,6 @@ export function Header({ onMenuClick }: HeaderProps) {
     }
   }, []);
 
-  const handleLanguageChange = (langCode: string) => {
-    setLanguage(langCode === 'en' ? { code: 'en', label: 'English' } : { code: 'vi', label: 'Tiếng Việt' });
-  };
-
   const { logout } = useAuth();
 
   const handleLogout = async () => {
@@ -132,7 +129,7 @@ export function Header({ onMenuClick }: HeaderProps) {
   };
 
   const formattedDate = mounted
-    ? new Date().toLocaleDateString('en-US', {
+    ? new Date().toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US', {
         weekday: 'long',
         month: 'long',
         day: 'numeric',
@@ -156,10 +153,10 @@ export function Header({ onMenuClick }: HeaderProps) {
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-stone-600">
               <ShieldCheck className="h-3.5 w-3.5 text-[#b08b59]" />
-              <span className="truncate">Admin Operations</span>
+              <span className="truncate">{t('platform.commandCenter', 'Admin Operations')}</span>
             </div>
             <p className="truncate text-xs font-medium text-stone-700 sm:text-sm">
-              Command Center &bull; {formattedDate}
+              {t('platform.commandCenterSub', 'Command Center')} &bull; {formattedDate}
             </p>
           </div>
         </div>
@@ -184,9 +181,9 @@ export function Header({ onMenuClick }: HeaderProps) {
             <PopoverContent align="end" className="w-80 border-white/60 bg-[#f3eee6]/95 p-0 text-stone-800 shadow-2xl backdrop-blur-xl">
               <div className="border-b border-stone-200/80 px-4 py-3">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-stone-500">
-                  Operations Feed
+                  {t('common.operationsFeed', 'Operations Feed')}
                 </p>
-                <p className="mt-1 text-sm font-semibold text-stone-800">Operational Updates</p>
+                <p className="mt-1 text-sm font-semibold text-stone-800">{t('common.operationalUpdates', 'Operational Updates')}</p>
               </div>
               <div className="divide-y divide-stone-200/70 max-h-80 overflow-y-auto">
                 {liveNotifs.map((notif, index) => (
@@ -200,7 +197,7 @@ export function Header({ onMenuClick }: HeaderProps) {
                         <p className="text-xs font-semibold text-stone-800">{notif.title}</p>
                         {notif.urgent && (
                           <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
-                            Urgent
+                            {t('common.urgent', 'Urgent')}
                           </span>
                         )}
                       </div>
@@ -212,7 +209,7 @@ export function Header({ onMenuClick }: HeaderProps) {
               </div>
               <div className="mt-2 px-3 py-2 border-t border-stone-200">
                 <button className="w-full text-center text-xs font-semibold text-[#c3a26c] hover:underline">
-                  View all notifications
+                  {t('common.viewAllNotifications', 'View all notifications')}
                 </button>
               </div>
             </PopoverContent>
@@ -254,11 +251,11 @@ export function Header({ onMenuClick }: HeaderProps) {
               <DropdownMenuSeparator />
               <DropdownMenuItem className="cursor-pointer gap-2" onClick={handleProfile}>
                 <User className="h-4 w-4" />
-                <span>Profile</span>
+                <span>{t('common.profile', 'Profile')}</span>
               </DropdownMenuItem>
               <DropdownMenuItem className="cursor-pointer gap-2 text-red-600 focus:text-red-600" onClick={handleLogout}>
                 <LogOut className="h-4 w-4" />
-                <span>Logout</span>
+                <span>{t('common.logout', 'Logout')}</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

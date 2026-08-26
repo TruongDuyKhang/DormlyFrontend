@@ -17,90 +17,81 @@ import {
   Zap,
   ClipboardList,
   Home,
-  MessageCircle,
-  Lock,
-  AlertCircle,
   LogOut,
-  Layers,
-  Bot,
-  Activity,
-  Receipt,
-  ArrowLeftRight,
-  FileCheck2,
-  ShieldCheck,
-  FileText
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/_components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/_components/ui/tooltip";
 import { useAuth } from "@/app/(auth)/context/auth-context";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface SubMenuItem {
-  label: string;
+  keyPath: string;
+  defaultLabel: string;
   href: string;
 }
 
 interface MenuItem {
   icon: React.ElementType;
-  label: string;
+  keyPath: string;
+  defaultLabel: string;
   href?: string;
   signal?: string;
   submenu?: SubMenuItem[];
 }
 
-const menuItems: MenuItem[] = [
+const rawMenuItems: MenuItem[] = [
   { 
     icon: Home, 
-    label: "Dashboard", 
+    keyPath: "platform.dashboard",
+    defaultLabel: "Dashboard", 
     href: "/platform/dashboard",
   },
   { 
     icon: Users, 
-    label: "Residents", 
+    keyPath: "platform.residents",
+    defaultLabel: "Residents", 
     submenu: [
-      { label: "Students", href: "/platform/residents/students" },
-      { label: "Assignments", href: "/platform/residents/assignments" },
-      { label: "Accounts", href: "/platform/residents/accounts" },
-      { label: "Documents", href: "/platform/residents/documents" },
+      { keyPath: "platform.residents", defaultLabel: "Students", href: "/platform/residents/students" },
+      { keyPath: "platform.allocateRoom", defaultLabel: "Assignments", href: "/platform/residents/assignments" },
+      { keyPath: "auth.loginTitle", defaultLabel: "Accounts", href: "/platform/residents/accounts" },
+      { keyPath: "student.contractInfo", defaultLabel: "Documents", href: "/platform/residents/documents" },
     ]
   },
   { 
     icon: ClipboardList, 
-    label: "Operations", 
+    keyPath: "platform.operations",
+    defaultLabel: "Operations", 
     submenu: [
-      { label: "Building Map", href: "/platform/operations/rooms" },
-      { label: "Service Tickets", href: "/platform/operations/tickets" },
-      { label: "Room Transfers", href: "/platform/operations/transfers" },
-      { label: "Invoices & Billing", href: "/platform/operations/invoices" },
+      { keyPath: "platform.roomManagement", defaultLabel: "Building Map", href: "/platform/operations/rooms" },
+      { keyPath: "platform.maintenance", defaultLabel: "Service Tickets", href: "/platform/operations/tickets" },
+      { keyPath: "student.reportIssue", defaultLabel: "Room Transfers", href: "/platform/operations/transfers" },
+      { keyPath: "student.paymentHistory", defaultLabel: "Invoices & Billing", href: "/platform/operations/invoices" },
     ]
   },
   { 
     icon: MessageSquare, 
-    label: "Communication", 
+    keyPath: "platform.communication",
+    defaultLabel: "Communication", 
     submenu: [
-      { label: "Notifications & News", href: "/platform/communication/notifications" },
+      { keyPath: "platform.communication", defaultLabel: "Notifications & News", href: "/platform/communication/notifications" },
     ]
   },
   { 
     icon: BarChart3, 
-    label: "Analytics", 
+    keyPath: "platform.analytics",
+    defaultLabel: "Analytics", 
     submenu: [
-      { label: "Insights", href: "/platform/analytics/insights" },
+      { keyPath: "platform.analytics", defaultLabel: "Insights", href: "/platform/analytics/insights" },
     ]
   },
   { 
     icon: Settings, 
-    label: "Settings", 
+    keyPath: "platform.settings",
+    defaultLabel: "Settings", 
     submenu: [
-      { label: "Residence Structure", href: "/platform/settings/structure" },
-      { label: "Roles & Permissions", href: "/platform/settings/roles" },
-      { label: "System Events", href: "/platform/settings/activity-logs" },
-      { label: "AI Assistant", href: "/platform/settings/ai-assistant" },
+      { keyPath: "platform.buildingOverview", defaultLabel: "Residence Structure", href: "/platform/settings/structure" },
+      { keyPath: "platform.settings", defaultLabel: "Roles & Permissions", href: "/platform/settings/roles" },
+      { keyPath: "platform.recentActivity", defaultLabel: "System Events", href: "/platform/settings/activity-logs" },
+      { keyPath: "landing.aiAssisted", defaultLabel: "AI Assistant", href: "/platform/settings/ai-assistant" },
     ]
   },
 ];
@@ -116,31 +107,31 @@ export function Sidebar({ onClose, collapsed: propCollapsed, onToggle, isMobile 
   const pathname = usePathname();
   const router = useRouter();
   const { logout } = useAuth();
+  const { t } = useLanguage();
   const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({
-    Residents: true,
-    Operations: true,
-    Settings: true,
+    "platform.residents": true,
+    "platform.operations": true,
+    "platform.settings": true,
   });
   const [localCollapsed, setLocalCollapsed] = useState(false);
   const collapsed = propCollapsed !== undefined ? propCollapsed : localCollapsed;
   const setCollapsed = onToggle || setLocalCollapsed;
 
-  // Auto-expand submenu if current path matches
   useEffect(() => {
-    menuItems.forEach((item) => {
+    rawMenuItems.forEach((item) => {
       if (item.submenu?.some((sub) => pathname.startsWith(sub.href))) {
-        setOpenMenus((prev) => ({ ...prev, [item.label]: true }));
+        setOpenMenus((prev) => ({ ...prev, [item.keyPath]: true }));
       }
     });
   }, [pathname]);
 
-  const toggleSubmenu = (label: string) => {
+  const toggleSubmenu = (keyPath: string) => {
     if (collapsed) {
       setCollapsed(false);
     }
     setOpenMenus((prev) => ({
       ...prev,
-      [label]: !prev[label],
+      [keyPath]: !prev[keyPath],
     }));
   };
 
@@ -184,10 +175,10 @@ export function Sidebar({ onClose, collapsed: propCollapsed, onToggle, isMobile 
           {!collapsed && (
             <div className="flex flex-col">
               <span className="text-base font-bold tracking-tight text-stone-900 leading-tight">
-                DORMLY
+                {t('platform.brand', 'DORMLY')}
               </span>
               <span className="text-[10px] uppercase tracking-[0.24em] text-stone-500 font-semibold leading-tight">
-                Management OS
+                {t('platform.brandSubtitle', 'Residence Platform')}
               </span>
             </div>
           )}
@@ -195,6 +186,7 @@ export function Sidebar({ onClose, collapsed: propCollapsed, onToggle, isMobile 
 
         {!collapsed && (
           <button
+            type="button"
             onClick={() => setCollapsed(true)}
             className="rounded-full p-1.5 text-stone-400 hover:bg-white/60 hover:text-stone-700 transition"
           >
@@ -205,18 +197,19 @@ export function Sidebar({ onClose, collapsed: propCollapsed, onToggle, isMobile 
 
       {/* Nav items */}
       <div className="flex-1 overflow-y-auto no-scrollbar p-4 space-y-1.5">
-        {menuItems.map((item) => {
+        {rawMenuItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item);
           const hasSubmenu = Boolean(item.submenu);
-          const isOpen = openMenus[item.label];
+          const isOpen = openMenus[item.keyPath];
+          const localizedLabel = t(item.keyPath, item.defaultLabel);
 
           if (hasSubmenu) {
             return (
-              <div key={item.label} className="space-y-1">
+              <div key={item.keyPath} className="space-y-1">
                 <button
                   type="button"
-                  onClick={() => toggleSubmenu(item.label)}
+                  onClick={() => toggleSubmenu(item.keyPath)}
                   className={cn(
                     "w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition group",
                     active
@@ -225,13 +218,13 @@ export function Sidebar({ onClose, collapsed: propCollapsed, onToggle, isMobile 
                   )}
                 >
                   <div className="flex items-center gap-3">
-                    <Icon className={cn("h-4 w-4", active ? "text-[#c3a26c]" : "text-stone-500")} />
-                    {!collapsed && <span>{item.label}</span>}
+                    <Icon className={cn("h-4 w-4 shrink-0", active ? "text-[#c3a26c]" : "text-stone-500")} />
+                    {!collapsed && <span className="truncate">{localizedLabel}</span>}
                   </div>
                   {!collapsed && (
                     <ChevronDown
                       className={cn(
-                        "h-3.5 w-3.5 text-stone-400 transition-transform duration-200",
+                        "h-3.5 w-3.5 text-stone-400 transition-transform duration-200 shrink-0",
                         isOpen && "rotate-180"
                       )}
                     />
@@ -242,19 +235,20 @@ export function Sidebar({ onClose, collapsed: propCollapsed, onToggle, isMobile 
                   <div className="pl-9 space-y-1 pt-0.5">
                     {item.submenu.map((sub) => {
                       const subActive = isSubmenuActive(sub);
+                      const localizedSubLabel = t(sub.keyPath, sub.defaultLabel);
                       return (
                         <Link
                           key={sub.href}
                           href={sub.href}
                           onClick={onClose}
                           className={cn(
-                            "block rounded-lg px-3 py-1.5 text-xs font-medium transition",
+                            "block rounded-lg px-3 py-1.5 text-xs font-medium transition truncate",
                             subActive
                               ? "bg-[#c3a26c]/15 text-[#8f6d38] font-bold"
                               : "text-stone-500 hover:text-stone-900 hover:bg-white/40"
                           )}
                         >
-                          {sub.label}
+                          {localizedSubLabel}
                         </Link>
                       );
                     })}
@@ -266,7 +260,7 @@ export function Sidebar({ onClose, collapsed: propCollapsed, onToggle, isMobile 
 
           return (
             <Link
-              key={item.label}
+              key={item.keyPath}
               href={item.href || "#"}
               onClick={onClose}
               className={cn(
@@ -276,8 +270,8 @@ export function Sidebar({ onClose, collapsed: propCollapsed, onToggle, isMobile 
                   : "text-stone-600 hover:bg-white/45 hover:text-stone-900"
               )}
             >
-              <Icon className={cn("h-4 w-4", active ? "text-[#c3a26c]" : "text-stone-500")} />
-              {!collapsed && <span>{item.label}</span>}
+              <Icon className={cn("h-4 w-4 shrink-0", active ? "text-[#c3a26c]" : "text-stone-500")} />
+              {!collapsed && <span className="truncate">{localizedLabel}</span>}
             </Link>
           );
         })}
@@ -286,18 +280,20 @@ export function Sidebar({ onClose, collapsed: propCollapsed, onToggle, isMobile 
       {/* Footer */}
       <div className="p-4 border-t border-white/45">
         <button
+          type="button"
           onClick={() => logout()}
           className={cn(
             "w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-rose-600 hover:bg-rose-50/80 transition",
             collapsed && "justify-center"
           )}
         >
-          <LogOut className="h-4 w-4" />
-          {!collapsed && <span>Logout</span>}
+          <LogOut className="h-4 w-4 shrink-0" />
+          {!collapsed && <span>{t('common.logout', 'Logout')}</span>}
         </button>
 
         {collapsed && (
           <button
+            type="button"
             onClick={() => setCollapsed(false)}
             className="w-full mt-2 flex items-center justify-center p-2 text-stone-400 hover:text-stone-700"
           >

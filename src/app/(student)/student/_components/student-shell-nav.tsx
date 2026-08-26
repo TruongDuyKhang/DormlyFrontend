@@ -9,7 +9,6 @@ import {
   Bell,
   Bot,
   Home,
-  MessageCircle,
   Sparkles,
   User,
   LogOut,
@@ -38,19 +37,28 @@ import { Button } from "@/_components/ui/button";
 import { useAuth } from "@/app/(auth)/context/auth-context";
 import { notificationService } from "@/services/notificationService";
 import type { NotificationLog } from "@/types/models";
+import { useLanguage } from "@/i18n/LanguageContext";
 
-const items = [
-  { label: "Home", href: "/student/home", icon: Home },
-  { label: "Residence", href: "/student/residence/room", icon: Sparkles },
-  { label: "Requests", href: "/student/requests", icon: Bell },
-  { label: "Chat", href: "/student/chat", icon: Bot },
-  { label: "Profile", href: "/student/profile/account", icon: User },
+interface NavItem {
+  keyPath: string;
+  defaultLabel: string;
+  href: string;
+  icon: React.ElementType;
+}
+
+const rawItems: NavItem[] = [
+  { keyPath: "platform.dashboard", defaultLabel: "Home", href: "/student/home", icon: Home },
+  { keyPath: "student.myRoom", defaultLabel: "Residence", href: "/student/residence/room", icon: Sparkles },
+  { keyPath: "student.maintenanceRequests", defaultLabel: "Requests", href: "/student/requests", icon: Bell },
+  { keyPath: "student.chatManager", defaultLabel: "Chat", href: "/student/chat", icon: Bot },
+  { keyPath: "common.profile", defaultLabel: "Profile", href: "/student/profile/account", icon: User },
 ];
 
 export function StudentShellNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
 
   const [studentInfo, setStudentInfo] = useState({
     name: "Student Resident",
@@ -90,8 +98,8 @@ export function StudentShellNav() {
     }
   }, [user]);
 
-  const isActive = (label: string, href: string) => {
-    if (label === "Residence") {
+  const isActive = (defaultLabel: string, href: string) => {
+    if (defaultLabel === "Residence") {
       return (
         pathname?.startsWith("/student/residence") &&
         !pathname?.startsWith("/student/residence/requests")
@@ -129,33 +137,34 @@ export function StudentShellNav() {
           </div>
           <div className="flex flex-col gap-0">
             <span className="text-base font-semibold tracking-tight leading-tight text-stone-900">
-              Dormly
+              {t('platform.brand', 'Dormly')}
             </span>
             <span className="text-[0.62rem] uppercase tracking-[0.2em] text-stone-500 leading-tight">
-              Student Residence
+              {t('student.studentPortal', 'Student Residence')}
             </span>
           </div>
         </Link>
 
         {/* Navigation Menu */}
         <nav className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full border border-white/60 bg-white/32 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.78)] backdrop-blur-xl">
-          {items.map((item) => {
-            const active = isActive(item.label, item.href);
+          {rawItems.map((item) => {
+            const active = isActive(item.defaultLabel, item.href);
             const Icon = item.icon;
+            const localizedLabel = t(item.keyPath, item.defaultLabel);
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "relative flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition",
+                  "relative flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition whitespace-nowrap",
                   active
                     ? "bg-[#2f2a24] text-[#d6bd8a] shadow-[0_12px_28px_-16px_rgba(47,42,36,0.85)]"
                     : "text-stone-600 hover:bg-white/45 hover:text-stone-900",
                 )}
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{item.label}</span>
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span>{localizedLabel}</span>
               </Link>
             );
           })}
@@ -164,7 +173,7 @@ export function StudentShellNav() {
         {/* Right Section: Language Switcher, Support & Profile */}
         <div className="flex items-center gap-2">
           {/* Language Switcher */}
-          <LanguageSwitcher variant="compact" />
+          <LanguageSwitcher variant="header" />
 
           {/* Support Popover */}
           <Popover>
@@ -184,10 +193,10 @@ export function StudentShellNav() {
               <div className="space-y-3">
                 <div className="border-b border-stone-200/80 pb-2">
                   <p className="text-xs font-semibold uppercase tracking-[0.2em] text-stone-500">
-                    Emergency & Support
+                    {t('student.emergencyContact', 'Emergency & Support')}
                   </p>
                   <p className="text-sm font-semibold text-stone-800">
-                    Dormitory Hotlines
+                    {t('student.quickServices', 'Dormitory Hotlines')}
                   </p>
                 </div>
                 <div className="space-y-2 text-xs">
@@ -253,29 +262,29 @@ export function StudentShellNav() {
                 <div className="flex items-center justify-between border-b border-stone-200/80 pb-2">
                   <div className="flex items-center gap-1.5 font-bold text-sm text-stone-800">
                     <Bell className="h-4 w-4 text-[#c3a26c]" />
-                    <span>Thông Báo Sinh Viên</span>
+                    <span>{t('common.notifications', 'Thông Báo Sinh Viên')}</span>
                   </div>
                   <span className="text-[11px] font-semibold text-stone-500 bg-white/60 px-2 py-0.5 rounded-full">
-                    {notifications.length} thông báo
+                    {notifications.length} {t('common.notifications', 'thông báo')}
                   </span>
                 </div>
 
                 {loadingNotifs ? (
-                  <div className="py-6 text-center text-xs text-stone-500">Đang tải thông báo...</div>
+                  <div className="py-6 text-center text-xs text-stone-500">{t('common.loading', 'Đang tải thông báo...')}</div>
                 ) : notifications.length > 0 ? (
                   <div className="space-y-2">
                     {notifications.map((n, idx) => (
                       <div key={n.eventId || idx} className="rounded-xl border border-white/60 bg-white/50 p-3 space-y-1">
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold text-xs text-stone-900">{n.subject || 'Thông báo ký túc xá'}</span>
-                          <span className="text-[10px] text-stone-400">{n.createdAt ? new Date(n.createdAt).toLocaleDateString('vi-VN') : ''}</span>
+                          <span className="font-semibold text-xs text-stone-900">{n.subject || t('common.notifications', 'Thông báo ký túc xá')}</span>
+                          <span className="text-[10px] text-stone-400">{n.createdAt ? new Date(n.createdAt).toLocaleDateString() : ''}</span>
                         </div>
                         <p className="text-xs text-stone-600 leading-snug">{n.message}</p>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div className="py-6 text-center text-xs text-stone-500">Chưa có thông báo nào dành cho bạn.</div>
+                  <div className="py-6 text-center text-xs text-stone-500">{t('common.systemNormal', 'Chưa có thông báo mới.')}</div>
                 )}
               </div>
             </PopoverContent>
@@ -322,14 +331,14 @@ export function StudentShellNav() {
                 onClick={handleProfile}
               >
                 <User className="h-4 w-4" />
-                <span>My Account</span>
+                <span>{t('common.profile', 'My Account')}</span>
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="cursor-pointer gap-2"
                 onClick={handleSettings}
               >
                 <Settings className="h-4 w-4" />
-                <span>Settings</span>
+                <span>{t('platform.settings', 'Settings')}</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -337,7 +346,7 @@ export function StudentShellNav() {
                 onClick={() => logout()}
               >
                 <LogOut className="h-4 w-4" />
-                <span>Logout</span>
+                <span>{t('common.logout', 'Logout')}</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -346,15 +355,15 @@ export function StudentShellNav() {
 
       {/* Mobile Bottom Navigation */}
       <nav className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-5 rounded-[1.5rem] border border-white/60 bg-[#f7f2ea]/86 p-1.5 shadow-[0_24px_60px_-38px_rgba(38,35,31,0.75),inset_0_1px_0_rgba(255,255,255,0.82)] backdrop-blur-2xl lg:hidden">
-        {items.map((item) => {
-          const active = isActive(item.label, item.href);
+        {rawItems.map((item) => {
+          const active = isActive(item.defaultLabel, item.href);
           const Icon = item.icon;
 
           return (
             <Link
               key={item.href}
               href={item.href}
-              aria-label={item.label}
+              aria-label={t(item.keyPath, item.defaultLabel)}
               className={cn(
                 "flex h-12 items-center justify-center rounded-[1.1rem] transition active:scale-[0.96]",
                 active
