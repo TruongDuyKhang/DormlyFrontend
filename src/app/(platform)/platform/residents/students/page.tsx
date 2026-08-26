@@ -19,8 +19,10 @@ import { studentProfileService } from '@/services/studentProfileService';
 import { userService } from '@/services/userService';
 import { roomAssignmentService } from '@/services/roomAssignmentService';
 import type { UserResponseDto, BuildingNodeResponseDto, StudentProfileResponseDto } from '@/types/models';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export default function StudentsPage() {
+  const { t } = useLanguage();
   const [currentView, setCurrentView] = useState<NavigationView>('blocks');
   const [selectedBlock, setSelectedBlock] = useState<Block | null>(null);
   const [selectedFloor, setSelectedFloor] = useState<Floor | null>(null);
@@ -61,12 +63,10 @@ export default function StudentsPage() {
       const userMap = new Map<string, UserResponseDto>();
       users.forEach((u) => userMap.set(u.id, u));
 
-      // 1. Build Room -> Students mapping strictly from real assignments
       const studentsByRoomNodeId = new Map<string, StudentWithLocation[]>();
       const studentsList: StudentWithLocation[] = [];
       const assignedUserIds = new Set<string>();
 
-      // Filter for active assignments only (matching Rooms & Beds page)
       const activeAssignments = assignments.filter(
         (asg) => !asg.endDate || new Date(asg.endDate).getTime() > Date.now()
       );
@@ -76,7 +76,7 @@ export default function StudentsPage() {
         const u = userMap.get(asg.userId);
         const prof = profiles.find((p) => p.id === asg.userId || (u && p.studentCode?.includes(u.email.split('@')[0]))) || profiles[idx % (profiles.length || 1)];
 
-        let blockName = 'Chưa xác định';
+        let blockName = t("common.pending", "Unassigned");
         let blockId = '';
         let floorLevel = 1;
         let roomNumber = 'N/A';
@@ -97,20 +97,20 @@ export default function StudentsPage() {
 
         const studentObj: StudentWithLocation = {
           id: asg.userId,
-          name: u?.fullName || prof?.friendName || `Cư dân ${idx + 1}`,
+          name: u?.fullName || prof?.friendName || `${t("student.studentPortal", "Resident")} ${idx + 1}`,
           email: u?.email || `student${idx + 1}@dormly.edu`,
           studentId: prof?.studentCode || `SV202${idx + 1}00${idx + 1}`,
-          major: prof?.major || 'Công nghệ Thông tin',
+          major: prof?.major || 'Information Technology',
           year: prof?.startYear ? `${new Date().getFullYear() - prof.startYear + 1}th Year` : '2nd Year',
           phone: u?.phoneNumber || '0901234567',
           emergencyContact: '0987654321',
           status: 'active',
           joinedDate: asg.startDate || u?.createdAt || new Date().toISOString(),
           dateOfBirth: u?.dateOfBirth || '2003-02-14',
-          nationality: 'Việt Nam',
+          nationality: 'Viet Nam',
           idCardNumber: prof?.identityNumber || '079300012345',
-          emergencyName: 'Phụ huynh',
-          emergencyRelationship: 'Bố/Mẹ',
+          emergencyName: t("auth.friendInfoTitle", "Parent"),
+          emergencyRelationship: t("auth.friendInfoTitle", "Mother/Father"),
           blockId,
           blockName,
           floorLevel,
@@ -126,35 +126,33 @@ export default function StudentsPage() {
         }
       });
 
-      // 2. Include unassigned users in student directory (with room = 'Chưa xếp phòng')
       users.forEach((u, idx) => {
         if (!assignedUserIds.has(u.id)) {
           const prof = profiles.find((p) => p.id === u.id || p.studentCode?.includes(u.email.split('@')[0]));
           studentsList.push({
             id: u.id,
-            name: u.fullName || `Sinh viên ${idx + 1}`,
+            name: u.fullName || `${t("student.studentPortal", "Student")} ${idx + 1}`,
             email: u.email,
             studentId: prof?.studentCode || `SV202${idx + 1}00${idx + 1}`,
-            major: prof?.major || 'Công nghệ Thông tin',
+            major: prof?.major || 'Information Technology',
             year: prof?.startYear ? `${new Date().getFullYear() - prof.startYear + 1}th Year` : '1st Year',
             phone: u.phoneNumber || '0912345678',
             emergencyContact: '0987654321',
             status: 'active',
             joinedDate: u.createdAt || new Date().toISOString(),
             dateOfBirth: u.dateOfBirth || '2003-02-14',
-            nationality: 'Việt Nam',
+            nationality: 'Viet Nam',
             idCardNumber: prof?.identityNumber || '079300012345',
-            emergencyName: 'Phụ huynh',
-            emergencyRelationship: 'Bố/Mẹ',
+            emergencyName: t("auth.friendInfoTitle", "Parent"),
+            emergencyRelationship: t("auth.friendInfoTitle", "Mother/Father"),
             blockId: '',
-            blockName: 'Chưa xếp phòng',
+            blockName: t("common.pending", "Unassigned"),
             floorLevel: 0,
-            roomNumber: 'Chưa xếp phòng',
+            roomNumber: t("common.pending", "Unassigned"),
           });
         }
       });
 
-      // 3. Assemble 3-Level Building Structure (Blocks -> Floors -> Rooms) strictly from backend nodes
       let assembledBlocks: Block[] = [];
 
       if (allNodes.length > 0) {
@@ -167,7 +165,6 @@ export default function StudentsPage() {
             const roomNodes = allNodes.filter((n) => n.parentId === fNode.id);
 
             const rooms: Room[] = roomNodes.map((rNode) => {
-              // ONLY match students actually assigned to this room node ID
               const assignedStudents = studentsByRoomNodeId.get(rNode.id) || [];
               return {
                 id: rNode.id,
@@ -176,10 +173,10 @@ export default function StudentsPage() {
                 capacity: rNode.maxCapacity || 4,
                 students: assignedStudents,
                 status: rNode.status === 'MAINTENANCE' ? 'maintenance' : 'active',
-                amenities: ['Điều hòa', 'Wifi', 'Ban công', 'Bàn học'],
+                amenities: ['Air conditioning', 'Wifi', 'Balcony', 'Study Desk'],
                 floorArea: 28,
                 monthlyFee: 1500000,
-                description: rNode.description || 'Phòng 4 người tiêu chuẩn',
+                description: rNode.description || t("student.myRoom", "Standard Quad Room"),
               };
             });
 
@@ -225,7 +222,7 @@ export default function StudentsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadData();
@@ -284,7 +281,6 @@ export default function StudentsPage() {
         }
       }
     }
-    // If not assigned to a room, view detail modal directly
     setSelectedStudent(result.student);
     setShowStudentDetail(true);
     setShowSearchResults(false);
@@ -297,7 +293,7 @@ export default function StudentsPage() {
   };
 
   const handleViewRoomFromDetail = () => {
-    if (selectedStudent && selectedStudent.roomNumber && selectedStudent.roomNumber !== 'Chưa xếp phòng') {
+    if (selectedStudent && selectedStudent.roomNumber && selectedStudent.roomNumber !== t("common.pending", "Unassigned")) {
       const block = blocksData.find((b) => b.id === selectedStudent.blockId || b.name === selectedStudent.blockName);
       if (block) {
         const floor = block.floors.find((f) => f.level === selectedStudent.floorLevel);
@@ -376,32 +372,31 @@ export default function StudentsPage() {
       >
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_10%,rgba(255,255,255,0.9),transparent_28%),radial-gradient(circle_at_58%_42%,rgba(194,160,107,0.3),transparent_24%),radial-gradient(circle_at_88%_18%,rgba(87,75,59,0.2),transparent_26%),linear-gradient(135deg,rgba(255,255,255,0.54),rgba(150,137,116,0.24))]" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-[linear-gradient(to_top,rgba(67,59,49,0.24),rgba(232,224,211,0.04),transparent)]" />
-        <div className="pointer-events-none absolute -left-20 top-24 h-72 w-72 rounded-full bg-white/25 blur-3xl" />
-        <div className="pointer-events-none absolute bottom-0 right-10 h-96 w-96 rounded-full bg-[#9b7a4a]/16 blur-3xl" />
 
         <div className="relative p-4 sm:p-6 2xl:p-7">
           {/* Header */}
           <div className="mb-6">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/34 px-3 py-1.5 text-xs font-medium uppercase tracking-[0.22em] text-stone-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-xl">
               <Building2 className="h-3.5 w-3.5" />
-              Resident Directory
+              {t("platform.residents", "Resident Directory")}
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h1 className="text-3xl font-semibold leading-[1.02] tracking-tight text-[#28241f] md:text-5xl">
-                  Students & Residents
+                  {t("platform.residents", "Students & Residents")}
                 </h1>
                 <p className="mt-2 text-sm text-stone-600">
-                  Browse residents by building structure or search directly from live backend records.
+                  {t("landing.heroSubtitle", "Browse residents by building structure or search directly from live backend records.")}
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
                   onClick={loadData}
                   className="flex items-center gap-1.5 rounded-xl border border-white/60 bg-white/40 px-3 py-2 text-xs font-medium text-stone-700 hover:bg-white/60 transition"
                 >
                   <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin")} />
-                  Sync API
+                  {t("common.loading", "Sync API")}
                 </button>
               </div>
             </div>
@@ -444,18 +439,17 @@ export default function StudentsPage() {
             />
           </div>
 
-          {/* Views with animation */}
+          {/* Views */}
           <div className="mt-6">
             {isLoading ? (
               <div className="flex items-center justify-center py-16 text-stone-500 gap-2">
                 <Loader2 className="h-5 w-5 animate-spin text-[#c3a26c]" />
-                <span>Loading building directory and students from backend API...</span>
+                <span>{t("common.loading", "Loading building directory and students...")}</span>
               </div>
             ) : blocksData.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-stone-300 py-12 text-center text-stone-500 bg-white/20">
                 <Building2 className="mx-auto h-8 w-8 text-stone-400 mb-2" />
-                <p className="text-sm font-medium">No residence blocks found in backend API.</p>
-                <p className="text-xs text-stone-400 mt-1">Please create buildings in Residence Structure settings.</p>
+                <p className="text-sm font-medium">{t("common.systemNormal", "No residence blocks found.")}</p>
               </div>
             ) : (
               <AnimatePresence mode="wait">

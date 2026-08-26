@@ -3,6 +3,7 @@
 
 import { Users, Info } from "lucide-react";
 import { motion } from "framer-motion";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface Roommate {
   name: string;
@@ -24,6 +25,11 @@ export function MyResidence({
   roommates, 
   isAssigned 
 }: MyResidenceProps) {
+  const { t, language } = useLanguage();
+
+  const roomPrefix = language === 'vi' ? 'Phòng' : 'Room';
+  const floorPrefix = language === 'vi' ? 'Tầng' : 'Floor';
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -35,10 +41,10 @@ export function MyResidence({
         <div className="flex items-start justify-between">
           <div>
             <p className="text-sm font-medium uppercase tracking-[0.22em] text-stone-400">
-              Ký túc xá của tôi
+              {t("student.myRoom", "My Residence")}
             </p>
             <h2 className="mt-2 text-4xl font-semibold tracking-tight">
-              {isAssigned ? `Phòng ${roomNumber}` : 'Chưa xếp phòng'}
+              {isAssigned ? `${roomPrefix} ${roomNumber}` : t("common.pending", "Unassigned Room")}
             </h2>
             {isAssigned ? (
               <div className="mt-2 flex gap-2">
@@ -46,13 +52,13 @@ export function MyResidence({
                   {blockName}
                 </span>
                 <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs">
-                  Tầng {floorLevel}
+                  {floorPrefix} {floorLevel}
                 </span>
               </div>
             ) : (
               <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-200">
                 <Info className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
-                <span>Hồ sơ xếp phòng của bạn đang được xử lý. Thông tin phòng ở sẽ xuất hiện sau khi quản trị viên phê duyệt.</span>
+                <span>{t("auth.registerSubtitle", "Your room assignment application is currently being processed. Room details will appear once approved by administration.")}</span>
               </div>
             )}
           </div>
@@ -61,7 +67,7 @@ export function MyResidence({
               ? "border-[#d6bd8a]/30 bg-[#d6bd8a]/10 text-[#d6bd8a]" 
               : "border-stone-500/30 bg-stone-500/10 text-stone-400"
           }`}>
-            {isAssigned ? 'Active' : 'Pending'}
+            {isAssigned ? t("common.active", "Active") : t("common.pending", "Pending")}
           </div>
         </div>
 
@@ -71,11 +77,11 @@ export function MyResidence({
             <div className="flex items-center gap-2">
               <Users className="h-4 w-4 text-[#d6bd8a]" />
               <p className="text-sm font-medium uppercase tracking-[0.22em] text-stone-400">
-                Bạn cùng phòng • {roommates.length} thành viên
+                {t("student.roommates", "Roommates")} • {roommates.length} {t("student.contractInfo", "members")}
               </p>
             </div>
             {roommates.length === 0 ? (
-              <p className="text-xs text-stone-400 mt-2">Chưa có bạn cùng phòng nào được xếp cùng phòng này.</p>
+              <p className="text-xs text-stone-400 mt-2">{t("common.systemNormal", "No roommates assigned to this room yet.")}</p>
             ) : (
               <div className="mt-3 flex flex-wrap gap-4">
                 {roommates.map((roommate, idx) => (

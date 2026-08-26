@@ -4,6 +4,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, XCircle, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 type TabType = 'pending' | 'rejected' | 'all';
 
@@ -17,25 +18,30 @@ interface AssignmentTabsProps {
   };
 }
 
-const tabConfig: Record<TabType, { label: string; icon: React.ReactNode; color: string }> = {
-  pending: {
-    label: 'Pending',
-    icon: <Clock className="h-4 w-4" />,
-    color: 'text-amber-600',
-  },
-  rejected: {
-    label: 'Rejected',
-    icon: <XCircle className="h-4 w-4" />,
-    color: 'text-red-600',
-  },
-  all: {
-    label: 'All',
-    icon: <Users className="h-4 w-4" />,
-    color: 'text-stone-600',
-  },
-};
-
 export function AssignmentTabs({ activeTab, onTabChange, counts }: AssignmentTabsProps) {
+  const { t } = useLanguage();
+
+  const tabConfig: Record<TabType, { keyPath: string; defaultLabel: string; icon: React.ReactNode; color: string }> = {
+    pending: {
+      keyPath: 'common.pending',
+      defaultLabel: 'Pending',
+      icon: <Clock className="h-4 w-4" />,
+      color: 'text-amber-600',
+    },
+    rejected: {
+      keyPath: 'common.urgent',
+      defaultLabel: 'Rejected',
+      icon: <XCircle className="h-4 w-4" />,
+      color: 'text-red-600',
+    },
+    all: {
+      keyPath: 'common.all',
+      defaultLabel: 'All',
+      icon: <Users className="h-4 w-4" />,
+      color: 'text-stone-600',
+    },
+  };
+
   return (
     <motion.div
       className="mb-6 flex gap-3 rounded-[1.5rem] border border-white/55 bg-white/32 p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.68)] backdrop-blur-xl"
@@ -68,7 +74,7 @@ export function AssignmentTabs({ activeTab, onTabChange, counts }: AssignmentTab
               {tabConfig[tab].icon}
             </span>
             <span className={cn('transition-colors', activeTab === tab ? 'text-stone-950' : 'text-stone-600')}>
-              {tabConfig[tab].label}
+              {t(tabConfig[tab].keyPath, tabConfig[tab].defaultLabel)}
             </span>
             <span className={cn(
               'ml-2 rounded-full px-2.5 py-0.5 text-xs font-semibold',

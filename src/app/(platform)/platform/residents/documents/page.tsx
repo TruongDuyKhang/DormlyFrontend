@@ -7,12 +7,10 @@ import {
   FileCheck2, 
   CheckCircle2, 
   XCircle, 
-  Clock, 
   Search, 
   Eye, 
   RefreshCw, 
   Loader2, 
-  User, 
   FileText,
   AlertCircle,
   Folder,
@@ -26,6 +24,7 @@ import { userService } from '@/services/userService';
 import { fileServeService } from '@/services/fileServeService';
 import type { UserDocumentResponseDto, UserResponseDto } from '@/types/models';
 import { toast } from 'sonner';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface StudentWithDocs {
   user: UserResponseDto;
@@ -33,6 +32,7 @@ interface StudentWithDocs {
 }
 
 export default function DocumentVerificationPage() {
+  const { t } = useLanguage();
   const [studentsWithDocs, setStudentsWithDocs] = useState<StudentWithDocs[]>([]);
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -77,11 +77,11 @@ export default function DocumentVerificationPage() {
       setStudentsWithDocs(list);
     } catch (err) {
       console.error('Failed to load documents for verification:', err);
-      toast.error('Lỗi khi tải danh sách tài liệu');
+      toast.error(t("common.cancel", "Failed to load document list"));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadData();
@@ -109,7 +109,7 @@ export default function DocumentVerificationPage() {
       await userDocumentService.setDocumentStatus(docId, {
         status: 'APPROVED' as any,
       });
-      toast.success('Duyệt tài liệu thành công');
+      toast.success(t("common.completed", "Document approved successfully"));
       
       setStudentsWithDocs((prev) =>
         prev.map((item) => ({
@@ -122,7 +122,7 @@ export default function DocumentVerificationPage() {
       setConfirmApproveDoc(null);
     } catch (e) {
       console.error('Failed to approve document:', e);
-      toast.error('Duyệt tài liệu thất bại');
+      toast.error(t("common.cancel", "Document approval failed"));
     } finally {
       setIsProcessing(false);
     }
@@ -130,7 +130,7 @@ export default function DocumentVerificationPage() {
 
   const handleReject = async (docId: string) => {
     if (!rejectReason.trim()) {
-      toast.error('Vui lòng nhập lý do từ chối');
+      toast.error(t("student.reportIssue", "Please specify rejection reason"));
       return;
     }
     setIsProcessing(true);
@@ -139,7 +139,7 @@ export default function DocumentVerificationPage() {
         status: 'REJECTED' as any,
         rejectReason,
       });
-      toast.success('Từ chối tài liệu thành công');
+      toast.success(t("common.completed", "Document rejected successfully"));
 
       setStudentsWithDocs((prev) =>
         prev.map((item) => ({
@@ -153,15 +153,13 @@ export default function DocumentVerificationPage() {
       setRejectReason('');
     } catch (e) {
       console.error('Failed to reject document:', e);
-      toast.error('Thực hiện từ chối thất bại');
+      toast.error(t("common.cancel", "Rejection failed"));
     } finally {
       setIsProcessing(false);
     }
   };
 
-  // Filter students based on status and search query
   const filteredStudents = studentsWithDocs.filter((student) => {
-    // Filter by status on student's documents
     if (filterStatus !== 'ALL') {
       const hasMatchingDoc = student.docs.some((doc) => {
         if (filterStatus === 'PENDING') return doc.status === 'PENDING';
@@ -172,7 +170,6 @@ export default function DocumentVerificationPage() {
       if (!hasMatchingDoc) return false;
     }
 
-    // Filter by search query
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const userName = student.user.fullName?.toLowerCase() || '';
@@ -210,23 +207,24 @@ export default function DocumentVerificationPage() {
           <div>
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/34 px-3 py-1.5 text-xs font-medium uppercase tracking-[0.22em] text-stone-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-xl">
               <FileCheck2 className="h-3.5 w-3.5" />
-              Document Approval
+              {t("platform.residents", "Document Verification")}
             </div>
             <h1 className="text-3xl font-semibold leading-[1.02] tracking-tight text-[#28241f] md:text-5xl">
-              Resident Documents
+              {t("student.contractInfo", "Resident Documents")}
             </h1>
             <p className="mt-2 text-sm text-stone-600">
-              Quản lý hồ sơ minh chứng sinh viên theo dạng thư mục. Duyệt CCCD và thẻ sinh viên.
+              {t("landing.heroSubtitle", "Manage student identification documents and residence verification files by folders.")}
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={loadData}
               className="flex items-center gap-1.5 rounded-xl border border-white/60 bg-white/40 px-3.5 py-2 text-xs font-medium text-stone-700 hover:bg-white/60 transition shadow-sm"
             >
               <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin")} />
-              Sync API
+              {t("common.loading", "Sync API")}
             </button>
           </div>
         </div>
@@ -237,6 +235,7 @@ export default function DocumentVerificationPage() {
             {(['ALL', 'PENDING', 'APPROVED', 'REJECTED'] as const).map((status) => (
               <button
                 key={status}
+                type="button"
                 onClick={() => {
                   setFilterStatus(status);
                   setExpandedStudentId(null);
@@ -248,10 +247,10 @@ export default function DocumentVerificationPage() {
                     : 'bg-white/40 text-stone-600 hover:bg-white/70'
                 )}
               >
-                {status === 'ALL' && 'Tất cả'}
-                {status === 'PENDING' && 'Chờ duyệt'}
-                {status === 'APPROVED' && 'Đã duyệt'}
-                {status === 'REJECTED' && 'Từ chối'} ({getStatusCounts(status)})
+                {status === 'ALL' && t("common.all", "ALL")}
+                {status === 'PENDING' && t("common.pending", "PENDING")}
+                {status === 'APPROVED' && t("common.completed", "APPROVED")}
+                {status === 'REJECTED' && t("common.urgent", "REJECTED")} ({getStatusCounts(status)})
               </button>
             ))}
           </div>
@@ -262,7 +261,7 @@ export default function DocumentVerificationPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm kiếm họ tên, email, SĐT..."
+              placeholder={t("common.search", "Search by name, email, phone...")}
               className="w-full rounded-xl border border-white/60 bg-white/40 pl-9 pr-4 py-2 text-sm text-stone-700 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#c3a26c]/30"
             />
           </div>
@@ -272,19 +271,18 @@ export default function DocumentVerificationPage() {
         {isLoading ? (
           <div className="flex items-center justify-center py-20 text-stone-500 gap-2">
             <Loader2 className="h-5 w-5 animate-spin text-[#c3a26c]" />
-            <span>Đang tải hồ sơ sinh viên từ hệ thống...</span>
+            <span>{t("common.loading", "Loading resident documents...")}</span>
           </div>
         ) : filteredStudents.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-stone-300 py-16 text-center text-stone-500 bg-white/20">
             <FileText className="mx-auto h-8 w-8 text-stone-400 mb-2" />
-            <p className="text-sm font-medium">Không tìm thấy hồ sơ sinh viên phù hợp.</p>
+            <p className="text-sm font-medium">{t("common.systemNormal", "No resident document folders found.")}</p>
           </div>
         ) : (
           <div className="space-y-3">
             {filteredStudents.map(({ user, docs }) => {
               const isExpanded = expandedStudentId === user.id;
               
-              // Calculate summary status of student's folder
               const hasPending = docs.some(d => d.status === 'PENDING');
               const hasRejected = docs.some(d => d.status === 'REJECTED');
               const allApproved = docs.length > 0 && docs.every(d => d.status === 'APPROVED');
@@ -296,6 +294,7 @@ export default function DocumentVerificationPage() {
                 >
                   {/* Folder Header */}
                   <button
+                    type="button"
                     onClick={() => setExpandedStudentId(isExpanded ? null : user.id)}
                     className="w-full flex items-center justify-between gap-4 p-4 text-left hover:bg-white/20 transition-colors"
                   >
@@ -305,33 +304,32 @@ export default function DocumentVerificationPage() {
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-stone-800 text-base">{user.fullName || 'Thành viên mới'}</span>
+                          <span className="font-semibold text-stone-800 text-base">{user.fullName || t("student.studentPortal", "Resident")}</span>
                           <span className="text-[10px] text-stone-500 bg-white/60 px-2 py-0.5 rounded border">
-                            {docs.length} tài liệu
+                            {docs.length} {t("student.contractInfo", "files")}
                           </span>
                         </div>
-                        <p className="text-xs text-stone-500 mt-0.5">{user.email} • {user.phoneNumber || 'Không có SĐT'}</p>
+                        <p className="text-xs text-stone-500 mt-0.5">{user.email} • {user.phoneNumber || '---'}</p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-4 shrink-0">
-                      {/* Folder Status Summary */}
                       <span className={cn(
-                        'px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wider border',
+                        'px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wider border uppercase',
                         allApproved && 'bg-emerald-100 text-emerald-800 border-emerald-200',
                         hasPending && 'bg-amber-100 text-amber-800 border-amber-200',
                         hasRejected && 'bg-rose-100 text-rose-800 border-rose-200'
                       )}>
-                        {allApproved && 'Hoàn tất'}
-                        {hasPending && 'Chờ duyệt'}
-                        {hasRejected && 'Từ chối'}
+                        {allApproved && t("common.completed", "COMPLETED")}
+                        {hasPending && t("common.pending", "PENDING")}
+                        {hasRejected && t("common.urgent", "REJECTED")}
                       </span>
 
                       {isExpanded ? <ChevronDown className="h-5 w-5 text-stone-400" /> : <ChevronRight className="h-5 w-5 text-stone-400" />}
                     </div>
                   </button>
 
-                  {/* Folder Contents (Expanded list of documents) */}
+                  {/* Folder Contents */}
                   <AnimatePresence>
                     {isExpanded && (
                       <motion.div
@@ -353,7 +351,7 @@ export default function DocumentVerificationPage() {
                               </div>
                               {doc.rejectReason && (
                                 <p className="text-xs text-rose-600 mt-1 pl-6">
-                                  <strong>Lý do từ chối:</strong> {doc.rejectReason}
+                                  <strong>{t("common.urgent", "Rejection reason")}:</strong> {doc.rejectReason}
                                 </p>
                               )}
                             </div>
@@ -365,10 +363,11 @@ export default function DocumentVerificationPage() {
                                 doc.status === 'REJECTED' && 'bg-rose-100 text-rose-800 border-rose-200',
                                 doc.status === 'PENDING' && 'bg-amber-100 text-amber-800 border-amber-200'
                               )}>
-                                {doc.status}
+                                {doc.status === 'APPROVED' ? t("common.completed", "APPROVED") : doc.status === 'REJECTED' ? t("common.urgent", "REJECTED") : t("common.pending", "PENDING")}
                               </span>
 
                               <button
+                                type="button"
                                 onClick={() => {
                                   setSelectedPreviewDoc(doc);
                                   setPreviewUser(user);
@@ -376,24 +375,26 @@ export default function DocumentVerificationPage() {
                                 className="flex items-center gap-1 rounded bg-white border border-stone-300 px-2.5 py-1 text-xs font-medium text-stone-600 hover:bg-stone-50 transition"
                               >
                                 <Eye className="h-3 w-3" />
-                                Xem tài liệu
+                                {t("common.viewAll", "View")}
                               </button>
 
                               {doc.status === 'PENDING' && (
                                 <div className="flex items-center gap-1">
                                   <button
+                                    type="button"
                                     onClick={() => setConfirmApproveDoc(doc)}
                                     disabled={isProcessing}
                                     className="rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700 transition"
                                   >
-                                    Duyệt
+                                    {t("common.confirm", "Approve")}
                                   </button>
                                   <button
+                                    type="button"
                                     onClick={() => setRejectingDoc(doc)}
                                     disabled={isProcessing}
                                     className="rounded bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-700 transition"
                                   >
-                                    Từ chối
+                                    {t("common.cancel", "Reject")}
                                   </button>
                                 </div>
                               )}
@@ -428,6 +429,7 @@ export default function DocumentVerificationPage() {
                   <p className="text-xs text-stone-500">{previewUser?.email}</p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setSelectedPreviewDoc(null)}
                   className="rounded-full p-2 text-stone-400 hover:bg-stone-100"
                 >
@@ -439,7 +441,7 @@ export default function DocumentVerificationPage() {
                 <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800 flex items-start gap-2">
                   <AlertCircle className="h-4.5 w-4.5 shrink-0 text-rose-500 mt-0.5" />
                   <div>
-                    <span className="font-bold">Lý do từ chối trước đó: </span>
+                    <span className="font-bold">{t("common.urgent", "Previous rejection reason")}: </span>
                     <span>{selectedPreviewDoc.rejectReason}</span>
                   </div>
                 </div>
@@ -449,7 +451,7 @@ export default function DocumentVerificationPage() {
                 {isPreviewLoading ? (
                   <div className="flex flex-col items-center gap-2 text-stone-500">
                     <Loader2 className="h-8 w-8 animate-spin text-[#c3a26c]" />
-                    <span className="text-xs">Đang tải tệp tin bảo mật...</span>
+                    <span className="text-xs">{t("common.loading", "Loading secure file...")}</span>
                   </div>
                 ) : previewBlobUrl ? (
                   <img
@@ -458,16 +460,17 @@ export default function DocumentVerificationPage() {
                     className="max-h-full max-w-full object-contain"
                   />
                 ) : (
-                  <p className="text-sm text-stone-400">Không có hình ảnh preview</p>
+                  <p className="text-sm text-stone-400">{t("common.systemNormal", "No preview image available")}</p>
                 )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
+                  type="button"
                   onClick={() => setSelectedPreviewDoc(null)}
                   className="rounded-xl border border-stone-300 px-6 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100"
                 >
-                  Đóng
+                  {t("common.cancel", "Close")}
                 </button>
               </div>
             </motion.div>
@@ -487,26 +490,28 @@ export default function DocumentVerificationPage() {
             >
               <h3 className="font-bold text-base text-stone-800 flex items-center gap-2">
                 <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                Xác nhận phê duyệt
+                {t("common.confirm", "Confirm Document Approval")}
               </h3>
               <p className="text-sm text-stone-600">
-                Bạn có chắc chắn muốn duyệt tài liệu <strong>{confirmApproveDoc.documentType}</strong> này không? Học sinh sẽ nhận được trạng thái đã duyệt.
+                {t("landing.heroSubtitle", "Are you sure you want to approve document")} <strong>{confirmApproveDoc.documentType}</strong>?
               </p>
               <div className="flex justify-end gap-2">
                 <button
+                  type="button"
                   onClick={() => setConfirmApproveDoc(null)}
                   className="rounded-xl border px-4 py-2 text-sm text-stone-600 hover:bg-stone-100"
                   disabled={isProcessing}
                 >
-                  Hủy bỏ
+                  {t("common.cancel", "Cancel")}
                 </button>
                 <button
+                  type="button"
                   onClick={() => handleApprove(confirmApproveDoc.id)}
                   disabled={isProcessing}
                   className="rounded-xl bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition flex items-center gap-1.5"
                 >
                   {isProcessing && <Loader2 className="h-3 w-3 animate-spin" />}
-                  Đồng ý duyệt
+                  {t("common.confirm", "Approve")}
                 </button>
               </div>
             </motion.div>
@@ -526,20 +531,21 @@ export default function DocumentVerificationPage() {
             >
               <h3 className="font-bold text-base text-[#26231f] flex items-center gap-2">
                 <XCircle className="h-5 w-5 text-rose-600" />
-                Từ chối tài liệu
+                {t("common.cancel", "Reject Document")}
               </h3>
               <p className="text-sm text-stone-600">
-                Nhập lý do từ chối tài liệu <strong>{rejectingDoc.documentType}</strong>. Học sinh sẽ thấy lý do này để tải lên tài liệu mới chính xác hơn.
+                {t("student.reportIssue", "Enter reason for rejecting document")} <strong>{rejectingDoc.documentType}</strong>.
               </p>
               <textarea
                 rows={3}
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
-                placeholder="Nhập lý do (ví dụ: Hình ảnh bị mờ, không khớp thông tin, CCCD hết hạn)..."
+                placeholder={t("student.reportIssue", "Enter reason (e.g. blurry image, mismatched info, expired ID)...")}
                 className="w-full rounded-xl border border-stone-300 p-3 text-sm focus:border-rose-500 focus:outline-none"
               />
               <div className="flex justify-end gap-2">
                 <button
+                  type="button"
                   onClick={() => {
                     setRejectingDoc(null);
                     setRejectReason('');
@@ -547,15 +553,16 @@ export default function DocumentVerificationPage() {
                   className="rounded-xl border px-4 py-2 text-sm text-stone-600 hover:bg-stone-100"
                   disabled={isProcessing}
                 >
-                  Hủy bỏ
+                  {t("common.cancel", "Cancel")}
                 </button>
                 <button
+                  type="button"
                   onClick={() => handleReject(rejectingDoc.id)}
                   disabled={isProcessing}
                   className="rounded-xl bg-rose-600 px-5 py-2 text-sm font-semibold text-white hover:bg-rose-700 transition flex items-center gap-1.5"
                 >
                   {isProcessing && <Loader2 className="h-3 w-3 animate-spin" />}
-                  Từ chối
+                  {t("common.confirm", "Reject")}
                 </button>
               </div>
             </motion.div>

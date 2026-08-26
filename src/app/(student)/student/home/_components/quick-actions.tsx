@@ -2,23 +2,27 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Bot, MessageCircle, Wrench } from "lucide-react";
+import { ArrowRight, Bot, Wrench } from "lucide-react";
 import { motion } from "framer-motion";
-
-const quickActions = [
-  { label: "Report an issue", href: "/student/requests", icon: Wrench },
-  { label: "Ask Dormly", href: "/student/chat/ai", icon: Bot },
-  // { label: "Message office", href: "/student/chat", icon: MessageCircle },
-];
+import { useLanguage } from "@/i18n/LanguageContext";
 
 export function QuickActions() {
+  const { t } = useLanguage();
+
+  const quickActions = [
+    { keyPath: "student.reportIssue", defaultLabel: "Report an issue", href: "/student/requests", icon: Wrench },
+    { keyPath: "student.chatManager", defaultLabel: "Ask Dormly AI", href: "/student/chat/ai", icon: Bot },
+  ];
+
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid gap-3 sm:grid-cols-2">
       {quickActions.map((action, idx) => {
         const Icon = action.icon;
+        const localizedLabel = t(action.keyPath, action.defaultLabel);
+
         return (
           <motion.div
-            key={action.label}
+            key={action.href}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 + idx * 0.05 }}
@@ -32,7 +36,7 @@ export function QuickActions() {
                   <Icon className="h-[1.125rem] w-[1.125rem]" />
                 </span>
                 <span className="mt-4 block text-sm font-semibold text-stone-900">
-                  {action.label}
+                  {localizedLabel}
                 </span>
               </span>
               <ArrowRight className="h-4 w-4 text-stone-400 transition group-hover:translate-x-1 group-hover:text-stone-700" />

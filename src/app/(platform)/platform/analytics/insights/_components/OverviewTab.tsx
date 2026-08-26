@@ -9,89 +9,12 @@ import { KpiCard } from './KpiCard';
 import { SmartInsights } from './SmartInsights';
 import { analyticsService, AnalyticsOverviewResult } from '@/services/analyticsService';
 import { DateRange } from './types';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 const COLORS = ['#c3a26c', '#a3b8a3', '#d4c5a9'];
 
-// Custom tooltip for ticket chart
-const CustomTicketTooltip = ({ active, payload, label }: any) => {
-  if (active && payload && payload.length) {
-    const created = payload.find((p: any) => p.dataKey === 'created')?.value || 0;
-    const resolved = payload.find((p: any) => p.dataKey === 'resolved')?.value || 0;
-    const diff = created - resolved;
-    
-    return (
-      <div className="rounded-lg border border-stone-200 bg-white p-3 shadow-md">
-        <p className="text-sm font-semibold text-stone-900 mb-2">{label}</p>
-        {payload.map((item: any, idx: number) => (
-          <div key={idx} className="flex items-center justify-between gap-4 text-sm">
-            <div className="flex items-center gap-2">
-              <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.fill }} />
-              <span className="text-stone-600">{item.name}</span>
-            </div>
-            <span className="font-semibold text-stone-900">{item.value} tickets</span>
-          </div>
-        ))}
-        <div className="mt-2 pt-2 border-t border-stone-100">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-stone-500">Thay đổi ròng</span>
-            <span className={cn(
-              "font-semibold",
-              diff > 0 ? "text-red-600" : "text-emerald-600"
-            )}>
-              {diff > 0 ? '+' : ''}{diff} tickets
-            </span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-  return null;
-};
-
-// Custom tooltip for occupancy chart
-const CustomOccupancyTooltip = ({ active, payload, label, data }: any) => {
-  if (active && payload && payload.length) {
-    const value = payload[0]?.value || 0;
-    const list = data || [];
-    const currentIndex = list.findIndex((d: any) => d.month === label);
-    const prevValue = currentIndex > 0 ? list[currentIndex - 1]?.rate : value;
-    const change = prevValue ? value - prevValue : 0;
-    
-    return (
-      <div className="rounded-lg border border-stone-200 bg-white p-3 shadow-md">
-        <p className="text-sm font-semibold text-stone-900 mb-2">{label}</p>
-        <div className="flex items-center justify-between gap-4 text-sm">
-          <span className="text-stone-600">Tỷ lệ lấp đầy</span>
-          <span className="font-semibold text-stone-900">{value}%</span>
-        </div>
-        {change !== 0 && (
-          <div className="mt-2 pt-2 border-t border-stone-100">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-stone-500">So với tháng trước</span>
-              <span className={cn(
-                "font-semibold flex items-center gap-1",
-                change > 0 ? "text-emerald-600" : "text-red-600"
-              )}>
-                {change > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-                {change > 0 ? '+' : ''}{change}%
-              </span>
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  }
-  return null;
-};
-
-// Custom label for pie chart
-const renderPieLabel = (entry: { name?: string; percent?: number }) => {
-  const name = entry.name || '';
-  const percent = entry.percent || 0;
-  return `${name}: ${(percent * 100).toFixed(0)}%`;
-};
-
 export function OverviewTab({ dateRange }: { dateRange?: DateRange }) {
+  const { t, language } = useLanguage();
   const [data, setData] = useState<AnalyticsOverviewResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -115,32 +38,48 @@ export function OverviewTab({ dateRange }: { dateRange?: DateRange }) {
     return (
       <div className="flex items-center justify-center py-24 gap-3 text-stone-500">
         <Loader2 className="h-6 w-6 animate-spin text-[#c3a26c]" />
-        <span>Đang tính toán thống kê và chỉ số vận hành từ API...</span>
+        <span>{t("common.loading", "Calculating statistics and metrics...")}</span>
       </div>
     );
   }
 
-  const topKpis = data.kpis.slice(0, 4);
+  // Localize top KPI labels if needed
+  const topKpis = data.kpis.slice(0, 4).map((kpi) => {
+    let localizedLabel = kpi.label;
+    if (kpi.label === "Total Residents" || kpi.label === "Tổng Sinh viên") localizedLabel = t("platform.totalStudents", "Total Residents");
+    else if (kpi.label === "Occupancy Rate" || kpi.label === "Tỷ lệ Lấp đầy") localizedLabel = t("platform.occupancyRate", "Occupancy Rate");
+    else if (kpi.label === "Pending Maintenance" || kpi.label === "Phiếu Hỗ trợ Đang xử lý") localizedLabel = t("platform.maintenanceTickets", "Active Tickets");
+    else if (kpi.label === "Available Beds" || kpi.label === "Chỗ trống Khả dụng") localizedLabel = t("platform.availableRooms", "Available Beds");
+
+    return { ...kpi, label: localizedLabel };
+  });
+
   const totalBeds = data.roomStatus.reduce((acc, curr) => acc + curr.value, 0);
   const occupancyRate = data.occupancyRate;
 
-  // Ticket activity with created vs resolved
   const ticketActivityData = data.ticketVolume.map((item) => ({
     month: item.month,
     created: (item as any).created || 0,
     resolved: (item as any).resolved || 0,
   }));
 
+  const renderPieLabel = (entry: { name?: string; percent?: number }) => {
+    const name = entry.name || '';
+    const percent = entry.percent || 0;
+    return `${name}: ${(percent * 100).toFixed(0)}%`;
+  };
+
   return (
     <div className="space-y-6">
       {/* Header Sync */}
       <div className="flex justify-end">
         <button
+          type="button"
           onClick={loadData}
           className="flex items-center gap-1.5 rounded-xl border border-white/60 bg-white/40 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-white/60 transition"
         >
           <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin")} />
-          Đồng bộ Dữ liệu API
+          {t("common.loading", "Sync API Data")}
         </button>
       </div>
 
@@ -158,11 +97,11 @@ export function OverviewTab({ dateRange }: { dateRange?: DateRange }) {
           <div className="mb-5">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-semibold text-stone-900">Xu Hướng Lấp Đầy (Occupancy Trend)</h3>
-                <p className="text-sm text-stone-500 mt-0.5">Tỷ lệ lấp đầy phòng ký túc xá theo thời gian</p>
+                <h3 className="text-base font-semibold text-stone-900">{t("platform.occupancyRate", "Occupancy Trend")}</h3>
+                <p className="text-sm text-stone-500 mt-0.5">{t("platform.buildingOverview", "Dormitory occupancy rate over time")}</p>
               </div>
               <div className="rounded-full bg-emerald-50 px-3 py-1">
-                <span className="text-sm font-semibold text-emerald-700">+{data.occupancyRate}% hiện tại</span>
+                <span className="text-sm font-semibold text-emerald-700">+{data.occupancyRate}% {t("common.active", "current")}</span>
               </div>
             </div>
           </div>
@@ -190,7 +129,7 @@ export function OverviewTab({ dateRange }: { dateRange?: DateRange }) {
                 tickMargin={10}
                 tickFormatter={(value) => `${value}%`}
               />
-              <Tooltip content={<CustomOccupancyTooltip data={data.occupancyTrends} />} />
+              <Tooltip />
               <Area 
                 type="monotone" 
                 dataKey="rate" 
@@ -204,7 +143,7 @@ export function OverviewTab({ dateRange }: { dateRange?: DateRange }) {
           </ResponsiveContainer>
           <div className="mt-4 pt-3 border-t border-stone-100">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-stone-500">Tỷ lệ lấp đầy trung bình</span>
+              <span className="text-stone-500">{t("platform.occupancyRate", "Average Occupancy Rate")}</span>
               <span className="font-semibold text-stone-900">
                 {(data.occupancyTrends.reduce((acc, d) => acc + d.rate, 0) / data.occupancyTrends.length).toFixed(1)}%
               </span>
@@ -217,11 +156,11 @@ export function OverviewTab({ dateRange }: { dateRange?: DateRange }) {
           <div className="mb-5">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-semibold text-stone-900">Hoạt Động Phiếu Hỗ Trợ (Ticket Activity)</h3>
-                <p className="text-sm text-stone-500 mt-0.5">Số lượng phiếu tạo mới và đã xử lý</p>
+                <h3 className="text-base font-semibold text-stone-900">{t("platform.maintenanceTickets", "Ticket Activity")}</h3>
+                <p className="text-sm text-stone-500 mt-0.5">{t("platform.recentActivity", "New requests created vs resolved")}</p>
               </div>
               <div className="rounded-full bg-emerald-50 px-3 py-1">
-                <span className="text-sm font-semibold text-emerald-700">Tỷ lệ hoàn thành cao</span>
+                <span className="text-sm font-semibold text-emerald-700">{t("common.completed", "High Resolution Rate")}</span>
               </div>
             </div>
           </div>
@@ -241,17 +180,17 @@ export function OverviewTab({ dateRange }: { dateRange?: DateRange }) {
                 tickLine={false}
                 tickMargin={10}
               />
-              <Tooltip content={<CustomTicketTooltip />} />
+              <Tooltip />
               <Bar 
                 dataKey="created" 
-                name="Tạo mới" 
+                name={t("common.pending", "Created")} 
                 fill="#c3a26c" 
                 radius={[6, 6, 0, 0]} 
                 barSize={32}
               />
               <Bar 
                 dataKey="resolved" 
-                name="Đã xử lý" 
+                name={t("common.completed", "Resolved")} 
                 fill="#a3b8a3" 
                 radius={[6, 6, 0, 0]} 
                 barSize={32}
@@ -261,13 +200,13 @@ export function OverviewTab({ dateRange }: { dateRange?: DateRange }) {
           <div className="mt-4 pt-3 border-t border-stone-100">
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <span className="text-stone-500">Tổng phiếu phát sinh</span>
+                <span className="text-stone-500">{t("platform.recentActivity", "Total Created")}</span>
                 <p className="text-lg font-semibold text-stone-900">
                   {ticketActivityData.reduce((acc, d) => acc + d.created, 0)}
                 </p>
               </div>
               <div>
-                <span className="text-stone-500">Tổng phiếu giải quyết</span>
+                <span className="text-stone-500">{t("common.completed", "Total Resolved")}</span>
                 <p className="text-lg font-semibold text-stone-900">
                   {ticketActivityData.reduce((acc, d) => acc + d.resolved, 0)}
                 </p>
@@ -282,11 +221,11 @@ export function OverviewTab({ dateRange }: { dateRange?: DateRange }) {
         <div className="mb-5">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
-              <h3 className="text-base font-semibold text-stone-900">Phân Bổ Trạng Thái Phòng & Giường</h3>
-              <p className="text-sm text-stone-500 mt-0.5">Tình trạng chỗ ở trên toàn bộ ký túc xá</p>
+              <h3 className="text-base font-semibold text-stone-900">{t("platform.buildingOverview", "Room & Bed Allocation Status")}</h3>
+              <p className="text-sm text-stone-500 mt-0.5">{t("platform.buildingOverview", "Dormitory accommodation distribution")}</p>
             </div>
             <div className="rounded-full bg-amber-50 px-3 py-1">
-              <span className="text-sm font-semibold text-amber-700">{occupancyRate}% Đã có người</span>
+              <span className="text-sm font-semibold text-amber-700">{occupancyRate}% {t("common.active", "Occupied")}</span>
             </div>
           </div>
         </div>
@@ -330,7 +269,7 @@ export function OverviewTab({ dateRange }: { dateRange?: DateRange }) {
                     </div>
                     <div className="text-right">
                       <span className="text-base font-semibold text-stone-900">{item.value}</span>
-                      <span className="text-xs text-stone-400 ml-1">chỗ</span>
+                      <span className="text-xs text-stone-400 ml-1">{t("student.utilities", "beds")}</span>
                       <span className="text-xs text-stone-400 ml-2">({percentage}%)</span>
                     </div>
                   </div>
@@ -346,11 +285,11 @@ export function OverviewTab({ dateRange }: { dateRange?: DateRange }) {
             
             <div className="pt-4 mt-4 border-t border-stone-100 grid grid-cols-2 gap-4">
               <div>
-                <p className="text-xs text-stone-500">Tổng Sức Chứa (Beds)</p>
-                <p className="text-xl font-semibold text-stone-900">{totalBeds} <span className="text-sm font-normal text-stone-500">chỗ</span></p>
+                <p className="text-xs text-stone-500">{t("platform.availableRooms", "Total Capacity (Beds)")}</p>
+                <p className="text-xl font-semibold text-stone-900">{totalBeds} <span className="text-sm font-normal text-stone-500">{t("student.utilities", "beds")}</span></p>
               </div>
               <div className="text-right">
-                <p className="text-xs text-stone-500">Tỷ lệ Lấp đầy Hiện tại</p>
+                <p className="text-xs text-stone-500">{t("platform.occupancyRate", "Current Occupancy Rate")}</p>
                 <p className="text-xl font-semibold text-emerald-600">{occupancyRate}%</p>
               </div>
             </div>
@@ -359,16 +298,16 @@ export function OverviewTab({ dateRange }: { dateRange?: DateRange }) {
       </div>
       
       {/* Row 4: AI Operational Insights */}
-      <SmartInsights insights={getOverviewInsights(data)} title="Gợi Ý Phân Tích Thông Minh (AI Operational Insights)" />
+      <SmartInsights insights={getOverviewInsights(data, t)} title={t("platform.quickActions", "AI Operational Insights")} />
     </div>
   );
 }
 
-function getOverviewInsights(data: AnalyticsOverviewResult) {
+function getOverviewInsights(data: AnalyticsOverviewResult, t: (path: string, fallback?: string) => string) {
   return [
-    { id: '1', text: `Tỷ lệ lấp đầy toàn ký túc xá đạt ${data.occupancyRate}%. Còn ${data.availableBeds} chỗ trống sẵn sàng tiếp nhận.`, type: 'positive' as const },
-    { id: '2', text: `Đang có ${data.activeTickets} phiếu yêu cầu hỗ trợ bảo trì đang trong quá trình xử lý.`, type: 'neutral' as const },
-    { id: '3', text: 'Nhu cầu chuyển phòng và đăng ký mới ổn định, các tiện ích sinh hoạt vận hành tối ưu.', type: 'positive' as const },
-    { id: '4', text: 'Khuyến nghị bảo trì định kỳ hệ thống điện nước tại các tầng cao trước mùa thi.', type: 'neutral' as const },
+    { id: '1', text: `${t("platform.occupancyRate", "Total occupancy rate reaches")} ${data.occupancyRate}%. ${data.availableBeds} ${t("platform.availableRooms", "available beds ready for placement.")}`, type: 'positive' as const },
+    { id: '2', text: `${data.activeTickets} ${t("platform.maintenanceTickets", "active maintenance tickets currently in progress.")}`, type: 'neutral' as const },
+    { id: '3', text: t("common.systemNormal", "Room transfer requests and new resident onboarding are running smoothly."), type: 'positive' as const },
+    { id: '4', text: t("common.operationalUpdates", "Recommended periodic maintenance for building electrical systems."), type: 'neutral' as const },
   ];
 }

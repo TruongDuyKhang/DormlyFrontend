@@ -1,12 +1,11 @@
 "use client";
+
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
   X,
   ChevronRight,
-  Bed,
-  Crown,
   Building2,
   Loader2,
   RefreshCw,
@@ -31,10 +30,12 @@ import { buildingService } from "@/services/buildingService";
 import { roomAssignmentService } from "@/services/roomAssignmentService";
 import { userService } from "@/services/userService";
 import { studentProfileService } from "@/services/studentProfileService";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 type NavigationView = "blocks" | "floors" | "rooms" | "roomDetail";
 
 export default function RoomsPage() {
+  const { t } = useLanguage();
   const [currentView, setCurrentView] = useState<NavigationView>("blocks");
   const [selectedBlock, setSelectedBlock] = useState<Block | null>(null);
   const [selectedFloor, setSelectedFloor] = useState<Floor | null>(null);
@@ -90,7 +91,6 @@ export default function RoomsPage() {
         if (p.id) profileMap.set(p.id, p);
       });
       
-      // If tree endpoint returned empty or nodes without children, try flat list
       if (!nodes || nodes.length === 0 || !nodes.some((n) => n.children && n.children.length > 0)) {
         if (flatNodes && flatNodes.length > 0) {
           const rootNodes = flatNodes.filter((n) => !n.parentId || n.parentId === '0');
@@ -121,20 +121,20 @@ export default function RoomsPage() {
                 const p = profileMap.get(a.userId);
                 return {
                   id: a.userId || `st-${sIdx}`,
-                  name: u?.fullName || 'Sinh viên',
+                  name: u?.fullName || t("student.studentPortal", "Resident"),
                   studentId: p?.studentCode || `SV${a.userId.slice(-4)}`,
                   email: u?.email || 'student@dormly.edu.vn',
-                  major: p?.major || 'Khoa Công nghệ Thông tin',
+                  major: p?.major || 'Information Technology',
                   year: 'K48',
                   phone: u?.phoneNumber || '0901234567',
                   emergencyContact: '0987654321',
                   status: (a.status?.toLowerCase() as any) === 'active' ? 'active' : 'inactive',
                   joinedDate: a.startDate || new Date().toISOString(),
                   dateOfBirth: u?.dateOfBirth || '2005-01-01',
-                  nationality: 'Việt Nam',
+                  nationality: 'Viet Nam',
                   idCardNumber: p?.identityNumber || '001205001234',
-                  emergencyName: 'Phụ huynh',
-                  emergencyRelationship: 'Gia đình',
+                  emergencyName: t("auth.friendInfoTitle", "Parent"),
+                  emergencyRelationship: t("auth.friendInfoTitle", "Family"),
                 };
               });
 
@@ -149,7 +149,7 @@ export default function RoomsPage() {
                 amenities: ["Air Conditioner", "Wifi", "Balcony"],
                 floorArea: 28,
                 monthlyFee: 1800000,
-                description: "Phòng sinh viên trang bị tiện nghi hiện đại",
+                description: t("student.myRoom", "Modern equipped student residence room"),
                 createdAt: rNode.createdAt || new Date().toISOString(),
                 updatedAt: rNode.updatedAt || new Date().toISOString(),
               };
@@ -200,240 +200,17 @@ export default function RoomsPage() {
           return;
         }
       }
-
-      // Default mock structure for realistic dormitory operations
-      const mockBlocks: Block[] = [
-        {
-          id: "block-a",
-          name: "Building A — Sakura Tower",
-          code: "BLD-A",
-          address: "North Living District, Zone 1",
-          totalRooms: 12,
-          totalStudents: 38,
-          occupancyRate: 79,
-          floors: [
-            {
-              id: "fl-a-1",
-              level: 1,
-              totalRooms: 4,
-              occupiedRooms: 3,
-              occupancyRate: 75,
-              rooms: [
-                {
-                  id: "rm-a-101",
-                  number: "A-101",
-                  type: "quad",
-                  capacity: 4,
-                  status: "active",
-                  floorArea: 32,
-                  monthlyFee: 1950000,
-                  description: "Premium Quad Room facing the sunrise courtyard",
-                  amenities: ["Air Conditioner", "Private Bathroom", "High-speed Wifi", "Balcony"],
-                  createdAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString(),
-                  students: [
-                    {
-                      id: "st-1",
-                      name: "Nguyễn Văn An",
-                      studentId: "IT202401",
-                      email: "an.nguyen@dormly.edu.vn",
-                      major: "Computer Science",
-                      year: "1st Year",
-                      phone: "0912345678",
-                      emergencyContact: "0987654321",
-                      status: "active",
-                      joinedDate: "2024-09-01",
-                      dateOfBirth: "2006-03-15",
-                      nationality: "Vietnamese",
-                      idCardNumber: "001206001234",
-                      emergencyName: "Nguyễn Văn Bình",
-                      emergencyRelationship: "Father",
-                    },
-                    {
-                      id: "st-2",
-                      name: "Trần Minh Đức",
-                      studentId: "IT202402",
-                      email: "duc.tran@dormly.edu.vn",
-                      major: "Software Engineering",
-                      year: "1st Year",
-                      phone: "0912345679",
-                      emergencyContact: "0987654322",
-                      status: "active",
-                      joinedDate: "2024-09-01",
-                      dateOfBirth: "2006-07-20",
-                      nationality: "Vietnamese",
-                      idCardNumber: "001206001235",
-                      emergencyName: "Trần Thị Lan",
-                      emergencyRelationship: "Mother",
-                    }
-                  ],
-                },
-                {
-                  id: "rm-a-102",
-                  number: "A-102",
-                  type: "double",
-                  capacity: 2,
-                  status: "active",
-                  floorArea: 24,
-                  monthlyFee: 2500000,
-                  description: "Double Studio Room with private work area",
-                  amenities: ["Air Conditioner", "En-suite Bathroom", "Balcony", "Fridge"],
-                  createdAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString(),
-                  students: [],
-                },
-                {
-                  id: "rm-a-103",
-                  number: "A-103",
-                  type: "quad",
-                  capacity: 4,
-                  status: "maintenance",
-                  floorArea: 32,
-                  monthlyFee: 1950000,
-                  description: "Quad room scheduled for HVAC maintenance",
-                  amenities: ["Air Conditioner", "Private Bathroom", "Wifi"],
-                  createdAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString(),
-                  students: [],
-                },
-                {
-                  id: "rm-a-104",
-                  number: "A-104",
-                  type: "quad",
-                  capacity: 4,
-                  status: "active",
-                  floorArea: 32,
-                  monthlyFee: 1950000,
-                  description: "Spacious Quad room with study corners",
-                  amenities: ["Air Conditioner", "Private Bathroom", "Wifi", "Balcony"],
-                  createdAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString(),
-                  students: [],
-                },
-              ],
-            },
-            {
-              id: "fl-a-2",
-              level: 2,
-              totalRooms: 4,
-              occupiedRooms: 4,
-              occupancyRate: 100,
-              rooms: [
-                {
-                  id: "rm-a-201",
-                  number: "A-201",
-                  type: "quad",
-                  capacity: 4,
-                  status: "active",
-                  floorArea: 32,
-                  monthlyFee: 1950000,
-                  description: "Corner Quad room with panoramic view",
-                  amenities: ["Air Conditioner", "Private Bathroom", "Wifi"],
-                  createdAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString(),
-                  students: [],
-                },
-                {
-                  id: "rm-a-202",
-                  number: "A-202",
-                  type: "single",
-                  capacity: 1,
-                  status: "active",
-                  floorArea: 18,
-                  monthlyFee: 3600000,
-                  description: "Executive Single Suite for scholars",
-                  amenities: ["Air Conditioner", "Smart TV", "Mini Fridge", "En-suite"],
-                  createdAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString(),
-                  students: [],
-                }
-              ]
-            }
-          ],
-        },
-        {
-          id: "block-b",
-          name: "Building B — Lotus Residence",
-          code: "BLD-B",
-          address: "Central Campus Lakeside",
-          totalRooms: 16,
-          totalStudents: 54,
-          occupancyRate: 85,
-          floors: [
-            {
-              id: "fl-b-1",
-              level: 1,
-              totalRooms: 4,
-              occupiedRooms: 3,
-              occupancyRate: 75,
-              rooms: [
-                {
-                  id: "rm-b-101",
-                  number: "B-101",
-                  type: "quad",
-                  capacity: 4,
-                  status: "active",
-                  floorArea: 32,
-                  monthlyFee: 1950000,
-                  description: "Lakeside Quad Room",
-                  amenities: ["Air Conditioner", "Wifi", "Balcony"],
-                  createdAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString(),
-                  students: [],
-                }
-              ]
-            }
-          ]
-        },
-        {
-          id: "block-c",
-          name: "Building C — Pine Residence",
-          code: "BLD-C",
-          address: "South Hills Residential Garden",
-          totalRooms: 10,
-          totalStudents: 28,
-          occupancyRate: 70,
-          floors: [
-            {
-              id: "fl-c-1",
-              level: 1,
-              totalRooms: 3,
-              occupiedRooms: 2,
-              occupancyRate: 66,
-              rooms: [
-                {
-                  id: "rm-c-101",
-                  number: "C-101",
-                  type: "double",
-                  capacity: 2,
-                  status: "active",
-                  floorArea: 26,
-                  monthlyFee: 2400000,
-                  description: "Quiet garden view room",
-                  amenities: ["Air Conditioner", "Wifi"],
-                  createdAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString(),
-                  students: [],
-                }
-              ]
-            }
-          ]
-        }
-      ];
-
-      setRoomsData(mockBlocks);
     } catch (e) {
       console.warn("Could not load live building map tree from API:", e);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadTree();
   }, [loadTree]);
 
-  // Get current objects
   const currentBlock = roomsData.find((b: Block) => b.id === selectedBlock?.id);
   const currentFloor = currentBlock?.floors.find(
     (f: Floor) => f.level === selectedFloor?.level,
@@ -442,7 +219,6 @@ export default function RoomsPage() {
     (r: Room) => r.id === selectedRoom?.id,
   );
 
-  // Search handler
   const handleSearch = () => {
     if (searchQuery.trim().length > 1) {
       setIsSearching(true);
@@ -482,7 +258,6 @@ export default function RoomsPage() {
     setSearchQuery("");
   };
 
-  // Navigation
   const handleBlockSelect = (block: Block) => {
     setSelectedBlock(block);
     setCurrentView("floors");
@@ -512,7 +287,6 @@ export default function RoomsPage() {
     }
   };
 
-  // Room actions
   const handleEditRoom = (updatedRoom: Room) => {
     setRoomsData((prev: Block[]) => {
       const newData = [...prev];
@@ -554,7 +328,7 @@ export default function RoomsPage() {
     if (!currentRoom) return;
     const dummyStudent: Student = {
       id: studentId,
-      name: "Assigned Student",
+      name: t("student.studentPortal", "Assigned Student"),
       email: "student@dormly.edu",
       studentId,
       major: "Computer Science",
@@ -564,10 +338,10 @@ export default function RoomsPage() {
       status: "active",
       joinedDate: new Date().toISOString(),
       dateOfBirth: "2004-01-01",
-      nationality: "Vietnamese",
+      nationality: "Viet Nam",
       idCardNumber: "001204000000",
-      emergencyName: "Parent",
-      emergencyRelationship: "Guardian",
+      emergencyName: t("auth.friendInfoTitle", "Parent"),
+      emergencyRelationship: t("auth.friendInfoTitle", "Guardian"),
     };
     const updatedRoom: Room = {
       ...currentRoom,
@@ -587,11 +361,11 @@ export default function RoomsPage() {
         startDate: new Date().toISOString(),
         notes: `Transfer student from room ${currentRoom.number}`,
       });
-      toast.success(`Chuyển sinh viên ${selectedStudentForTransfer.name} sang phòng mới thành công!`);
+      toast.success(t("common.completed", `Transferred resident ${selectedStudentForTransfer.name} successfully!`));
       await loadTree();
     } catch (e: any) {
       console.error('Failed to transfer student:', e);
-      toast.error('Chuyển sinh viên sang phòng mới thất bại');
+      toast.error(t("common.cancel", "Transfer resident failed"));
     } finally {
       setSelectedStudentForTransfer(null);
       setShowTransferModal(false);
@@ -603,11 +377,11 @@ export default function RoomsPage() {
 
     try {
       await roomAssignmentService.moveOut(selectedStudentForMoveOut.id);
-      toast.success(`Đã thực hiện Move Out cho sinh viên ${selectedStudentForMoveOut.name} thành công!`);
+      toast.success(t("common.completed", `Moved out resident ${selectedStudentForMoveOut.name} successfully!`));
       await loadTree();
     } catch (e: any) {
       console.error('Failed to move out student:', e);
-      toast.error('Thực hiện Move Out cho sinh viên thất bại');
+      toast.error(t("common.cancel", "Move out failed"));
     } finally {
       setSelectedStudentForMoveOut(null);
       setShowMoveOutModal(false);
@@ -670,9 +444,6 @@ export default function RoomsPage() {
         className="relative min-h-[calc(100dvh-8rem)] overflow-hidden rounded-[2rem] border border-white/55 bg-[#ebe4d8] text-[#26231f] shadow-[0_30px_80px_-55px_rgba(38,35,31,0.72)]"
       >
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_10%,rgba(255,255,255,0.9),transparent_28%),radial-gradient(circle_at_58%_42%,rgba(194,160,107,0.3),transparent_24%),radial-gradient(circle_at_88%_18%,rgba(87,75,59,0.2),transparent_26%),linear-gradient(135deg,rgba(255,255,255,0.54),rgba(150,137,116,0.24))]" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-[linear-gradient(to_top,rgba(67,59,49,0.24),rgba(232,224,211,0.04),transparent)]" />
-        <div className="pointer-events-none absolute -left-20 top-24 h-72 w-72 rounded-full bg-white/25 blur-3xl" />
-        <div className="pointer-events-none absolute bottom-0 right-10 h-96 w-96 rounded-full bg-[#9b7a4a]/16 blur-3xl" />
 
         <div className="relative p-4 sm:p-6 2xl:p-7">
           {/* Header */}
@@ -680,26 +451,26 @@ export default function RoomsPage() {
             <div>
               <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/34 px-3 py-1.5 text-xs font-medium uppercase tracking-[0.22em] text-stone-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-xl">
                 <Building2 className="h-3.5 w-3.5 text-[#c3a26c]" />
-                Building Map & Inventory
+                {t("platform.buildingOverview", "Building Map & Inventory")}
               </div>
               <h1 className="text-3xl font-semibold leading-[1.02] tracking-tight text-[#28241f] md:text-5xl">
-                Rooms & Beds
+                {t("platform.buildingOverview", "Rooms & Beds")}
               </h1>
               <p className="mt-2 text-sm text-stone-600">
-                Explore building structures, inspect room occupancy, and manage
-                assignments directly from API.
+                {t("landing.heroSubtitle", "Explore building structures, inspect room occupancy, and manage assignments directly from API.")}
               </p>
             </div>
 
             <div className="flex items-center gap-3">
               <button
+                type="button"
                 onClick={loadTree}
                 className="flex items-center gap-1.5 rounded-xl border border-white/60 bg-white/40 px-3.5 py-2 text-xs font-medium text-stone-700 hover:bg-white/60 transition"
               >
                 <RefreshCw
                   className={cn("h-3.5 w-3.5", isLoading && "animate-spin")}
                 />
-                Sync API
+                {t("common.loading", "Sync API")}
               </button>
             </div>
           </div>
@@ -710,7 +481,7 @@ export default function RoomsPage() {
               <Search className="absolute left-4 h-4 w-4 text-stone-400" />
               <Input
                 type="text"
-                placeholder="Search by room number, type, or resident name..."
+                placeholder={t("common.search", "Search by room number, type, or resident name...")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
@@ -718,6 +489,7 @@ export default function RoomsPage() {
               />
               {searchQuery && (
                 <button
+                  type="button"
                   onClick={() => {
                     setSearchQuery("");
                     setShowSearchResults(false);
@@ -728,10 +500,11 @@ export default function RoomsPage() {
                 </button>
               )}
               <button
+                type="button"
                 onClick={handleSearch}
                 className="absolute right-2 rounded-xl bg-[#c3a26c] px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[#b08f5a] transition"
               >
-                Search
+                {t("common.search", "Search")}
               </button>
             </div>
 
@@ -740,13 +513,14 @@ export default function RoomsPage() {
               <div className="absolute top-full left-0 right-0 z-30 mt-2 max-h-80 overflow-y-auto rounded-2xl border border-white/60 bg-white/95 p-3 shadow-xl backdrop-blur-md">
                 <div className="flex items-center justify-between pb-2 mb-2 border-b border-stone-200">
                   <span className="text-xs font-bold text-stone-500 uppercase tracking-wider">
-                    Search Results ({searchResults.length})
+                    {t("common.search", "Search Results")} ({searchResults.length})
                   </span>
                   <button
+                    type="button"
                     onClick={() => setShowSearchResults(false)}
                     className="text-xs text-stone-400 hover:text-stone-600"
                   >
-                    Close
+                    {t("common.cancel", "Close")}
                   </button>
                 </div>
                 {searchResults.length > 0 ? (
@@ -754,15 +528,16 @@ export default function RoomsPage() {
                     {searchResults.map((result, idx) => (
                       <button
                         key={idx}
+                        type="button"
                         onClick={() => handleSearchResultClick(result)}
                         className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-stone-100 transition text-left"
                       >
                         <div>
                           <div className="font-semibold text-stone-800">
-                            Room {result.room.number}
+                            {t("student.myRoom", "Room")} {result.room.number}
                           </div>
                           <div className="text-xs text-stone-500">
-                            {result.block.name} • Floor {result.floor.level} •{" "}
+                            {result.block.name} • {t("platform.buildingOverview", "Floor")} {result.floor.level} •{" "}
                             {result.room.type.toUpperCase()}
                           </div>
                         </div>
@@ -772,7 +547,7 @@ export default function RoomsPage() {
                   </div>
                 ) : (
                   <div className="py-6 text-center text-sm text-stone-500">
-                    No matching rooms or residents found.
+                    {t("common.systemNormal", "No matching rooms or residents found.")}
                   </div>
                 )}
               </div>
@@ -782,6 +557,7 @@ export default function RoomsPage() {
           {/* Breadcrumb Navigation */}
           <div className="mb-6 flex items-center gap-2 text-sm text-stone-600">
             <button
+              type="button"
               onClick={() => {
                 setCurrentView("blocks");
                 setSelectedBlock(null);
@@ -793,13 +569,14 @@ export default function RoomsPage() {
                 currentView === "blocks" && "font-bold text-[#c3a26c]",
               )}
             >
-              All Blocks
+              {t("platform.buildingOverview", "All Blocks")}
             </button>
 
             {selectedBlock && (
               <>
                 <ChevronRight className="h-4 w-4 text-stone-400" />
                 <button
+                  type="button"
                   onClick={() => {
                     setCurrentView("floors");
                     setSelectedFloor(null);
@@ -819,6 +596,7 @@ export default function RoomsPage() {
               <>
                 <ChevronRight className="h-4 w-4 text-stone-400" />
                 <button
+                  type="button"
                   onClick={() => {
                     setCurrentView("rooms");
                     setSelectedRoom(null);
@@ -828,7 +606,7 @@ export default function RoomsPage() {
                     currentView === "rooms" && "font-bold text-[#c3a26c]",
                   )}
                 >
-                  Floor {selectedFloor.level}
+                  {t("platform.buildingOverview", "Floor")} {selectedFloor.level}
                 </button>
               </>
             )}
@@ -837,7 +615,7 @@ export default function RoomsPage() {
               <>
                 <ChevronRight className="h-4 w-4 text-stone-400" />
                 <span className="font-bold text-[#c3a26c]">
-                  Room {selectedRoom.number}
+                  {t("student.myRoom", "Room")} {selectedRoom.number}
                 </span>
               </>
             )}
@@ -847,16 +625,13 @@ export default function RoomsPage() {
           {isLoading ? (
             <div className="flex items-center justify-center py-20 text-stone-500 gap-2">
               <Loader2 className="h-5 w-5 animate-spin text-[#c3a26c]" />
-              <span>Fetching building nodes and inventory from API...</span>
+              <span>{t("common.loading", "Fetching building nodes and inventory...")}</span>
             </div>
           ) : roomsData.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-stone-300 py-16 text-center text-stone-500 bg-white/20">
               <Building2 className="mx-auto h-8 w-8 text-stone-400 mb-2" />
               <p className="text-sm font-medium">
-                No residence blocks found in backend API.
-              </p>
-              <p className="text-xs text-stone-400 mt-1">
-                Please create buildings in Residence Structure settings.
+                {t("common.systemNormal", "No residence blocks found in backend API.")}
               </p>
             </div>
           ) : (
@@ -958,7 +733,7 @@ export default function RoomsPage() {
             onConfirm={() => {
               handleArchiveRoom();
               setShowArchiveModal(false);
-              toast.success("Cập nhật trạng thái lưu trữ thành công!");
+              toast.success(t("common.completed", "Archive status updated successfully!"));
             }}
             onClose={() => setShowArchiveModal(false)}
           />
