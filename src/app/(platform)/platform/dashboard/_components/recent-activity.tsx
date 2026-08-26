@@ -1,16 +1,19 @@
 'use client';
 
 import { ActivityItem } from '../_types/types';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface RecentActivityProps {
   items: ActivityItem[];
 }
 
 export function RecentActivity({ items }: RecentActivityProps) {
+  const { t } = useLanguage();
+
   return (
     <div className="rounded-2xl border border-white/40 bg-white/30 backdrop-blur-sm p-5 shadow-sm">
       <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone-600 mb-4">
-        Recent Activity
+        {t('platform.recentActivity', 'Recent Activity')}
       </p>
       <div className="divide-y divide-stone-200">
         {items.map((item) => (

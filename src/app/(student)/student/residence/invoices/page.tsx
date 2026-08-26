@@ -2,14 +2,15 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
 import { Receipt, CheckCircle2, Clock, DollarSign, Loader2, CreditCard } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { invoiceService } from '@/services/invoiceService';
 import type { InvoiceResponseDto } from '@/types/models';
 import { ResidenceTabs } from '../_components/residence-tabs';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export default function StudentInvoicesPage() {
+  const { t, language } = useLanguage();
   const [invoices, setInvoices] = useState<InvoiceResponseDto[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -39,13 +40,13 @@ export default function StudentInvoicesPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-500">
-            Residence Billing
+            {t("student.studentPortal", "Residence Billing")}
           </p>
           <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#28241f] sm:text-5xl">
-            My Invoices
+            {t("student.paymentHistory", "My Invoices")}
           </h1>
           <p className="mt-2 text-base text-stone-600">
-            View your dormitory accommodation fees, utility charges, and payment receipts.
+            {t("landing.heroSubtitle", "View your dormitory accommodation fees, utility charges, and payment receipts.")}
           </p>
         </div>
         <ResidenceTabs />
@@ -60,18 +61,18 @@ export default function StudentInvoicesPage() {
             </div>
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-                Outstanding Balance
+                {t("student.monthlyRent", "Outstanding Balance")}
               </p>
               <h2 className="text-3xl font-bold text-stone-900 mt-0.5">
-                {totalDue.toLocaleString('vi-VN')} VND
+                {totalDue.toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US')} VND
               </h2>
             </div>
           </div>
 
           {totalDue > 0 && (
-            <button className="flex items-center gap-2 rounded-2xl bg-stone-900 px-6 py-3 text-sm font-semibold text-white hover:bg-stone-800 transition shadow-md">
+            <button type="button" className="flex items-center gap-2 rounded-2xl bg-stone-900 px-6 py-3 text-sm font-semibold text-white hover:bg-stone-800 transition shadow-md">
               <CreditCard className="h-4 w-4" />
-              Pay Balance Online
+              {t("common.confirm", "Pay Balance Online")}
             </button>
           )}
         </div>
@@ -79,17 +80,17 @@ export default function StudentInvoicesPage() {
 
       {/* Invoice List */}
       <div className="space-y-3">
-        <h3 className="text-base font-bold text-stone-800">Billing History ({invoices.length})</h3>
+        <h3 className="text-base font-bold text-stone-800">{t("student.paymentHistory", "Billing History")} ({invoices.length})</h3>
 
         {isLoading ? (
           <div className="flex items-center justify-center py-16 text-stone-500 gap-2">
             <Loader2 className="h-5 w-5 animate-spin text-[#c3a26c]" />
-            <span>Loading your billing statements...</span>
+            <span>{t("common.loading", "Loading your billing statements...")}</span>
           </div>
         ) : invoices.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-stone-300 py-16 text-center text-stone-500 bg-white/40">
             <Receipt className="mx-auto h-8 w-8 text-stone-400 mb-2" />
-            <p className="text-sm font-medium">You currently have no outstanding invoices.</p>
+            <p className="text-sm font-medium">{t("common.systemNormal", "You currently have no outstanding invoices.")}</p>
           </div>
         ) : (
           invoices.map((inv: any) => {
@@ -116,7 +117,7 @@ export default function StudentInvoicesPage() {
                       </span>
                     </div>
                     <p className="text-xs text-stone-500 mt-0.5">
-                      Due Date: <span className="font-medium text-stone-700">{inv.dueDate || 'End of month'}</span> • {inv.description}
+                      {t("student.contractValidUntil", "Due Date")}: <span className="font-medium text-stone-700">{inv.dueDate || t("student.contractValidUntil", "End of month")}</span> • {inv.description}
                     </p>
                   </div>
                 </div>
@@ -124,7 +125,7 @@ export default function StudentInvoicesPage() {
                 <div className="flex items-center gap-4">
                   <div className="text-right">
                     <p className="text-lg font-bold text-stone-900">
-                      {Number(inv.amount || 0).toLocaleString('vi-VN')} VND
+                      {Number(inv.amount || 0).toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US')} VND
                     </p>
                     <span
                       className={cn(
@@ -133,7 +134,7 @@ export default function StudentInvoicesPage() {
                       )}
                     >
                       {isPaid ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-                      {inv.status || 'PENDING'}
+                      {isPaid ? t("common.completed", "PAID") : t("common.pending", "PENDING")}
                     </span>
                   </div>
                 </div>

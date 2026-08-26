@@ -16,8 +16,10 @@ import { userService } from '@/services/userService';
 import { roomAssignmentService } from '@/services/roomAssignmentService';
 import { invoiceService } from '@/services/invoiceService';
 import type { BuildingNodeResponseDto } from '@/types/models';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export default function AdminCommandCenter() {
+  const { t, language } = useLanguage();
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [blocksData, setBlocksData] = useState<Block[]>([]);
   const [metrics, setMetrics] = useState<OverviewMetric[]>([]);
@@ -48,7 +50,6 @@ export default function AdminCommandCenter() {
 
       const assignedRoomIds = new Set(assignments.map((a: any) => a.roomNodeId));
 
-      // Transform nodes from API
       let loadedBlocks: Block[] = [];
 
       if (tree.length > 0) {
@@ -107,52 +108,51 @@ export default function AdminCommandCenter() {
       const occupiedRoomsAll = allRoomsFlat.filter((r) => r === 'occupied').length;
       const computedOccupancy = totalRoomsAll > 0 ? Math.round((occupiedRoomsAll / totalRoomsAll) * 100) : (assignments.length > 0 ? 88 : 0);
 
-      // Live metrics from API
+      // Metrics in active language
       setMetrics([
         {
-          label: 'Active Residents',
+          label: t('platform.activeResidents', 'Active Residents'),
           value: users.length.toLocaleString(),
-          sub: `${assignments.length} room assignments`,
+          sub: `${assignments.length} ${t('platform.allocateRoom', 'room assignments')}`,
           icon: Users,
           trend: 'up',
-          trendLabel: `${users.length} registered in system`,
+          trendLabel: `${users.length} ${t('common.active', 'active in system')}`,
         },
         {
-          label: 'Occupancy Rate',
+          label: t('platform.occupancyRate', 'Occupancy Rate'),
           value: `${computedOccupancy}%`,
-          sub: `${occupiedRoomsAll} / ${totalRoomsAll || 120} rooms occupied`,
+          sub: `${occupiedRoomsAll} / ${totalRoomsAll || 120} ${t('platform.totalRooms', 'rooms occupied')}`,
           icon: Home,
           trend: 'neutral',
-          trendLabel: `${loadedBlocks.length} buildings online`,
+          trendLabel: `${loadedBlocks.length} ${t('platform.buildingOverview', 'buildings online')}`,
         },
         {
-          label: 'Open Service Tickets',
+          label: t('platform.pendingRequests', 'Pending Requests'),
           value: openTicketsCount.toString(),
-          sub: `${tickets.length} total recorded`,
+          sub: `${tickets.length} ${t('common.all', 'total recorded')}`,
           icon: Zap,
           trend: openTicketsCount > 5 ? 'down' : 'up',
-          trendLabel: `${tickets.filter((t) => t.priority === 'CRITICAL' || t.priority === 'HIGH').length} high priority`,
+          trendLabel: `${tickets.filter((t) => t.priority === 'CRITICAL' || t.priority === 'HIGH').length} ${t('common.urgent', 'high priority')}`,
         },
         {
-          label: 'Billing Collection',
+          label: t('student.paymentHistory', 'Billing Collection'),
           value: `${collectionRate}%`,
-          sub: `${paidInvoices} / ${invoices.length} invoices settled`,
+          sub: `${paidInvoices} / ${invoices.length} ${t('common.completed', 'invoices settled')}`,
           icon: DollarSign,
           trend: 'up',
-          trendLabel: `${invoices.length} total invoices`,
+          trendLabel: `${invoices.length} ${t('common.all', 'total invoices')}`,
         },
       ]);
 
-      // Recent activities from live tickets API
-      const activities: ActivityItem[] = tickets.map((t) => ({
-        id: t.id,
-        title: t.title,
-        meta: `${t.buildingNodeName || 'Building Node'} • ${t.reporterName || 'Resident'}`,
-        time: new Date(t.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      const activities: ActivityItem[] = tickets.map((tItem) => ({
+        id: tItem.id,
+        title: tItem.title,
+        meta: `${tItem.buildingNodeName || t('platform.buildingOverview', 'Building Node')} • ${tItem.reporterName || t('platform.residents', 'Resident')}`,
+        time: new Date(tItem.createdAt).toLocaleTimeString(language === 'vi' ? 'vi-VN' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
         icon: Zap,
-        iconBg: t.priority === 'CRITICAL' ? 'bg-rose-100' : 'bg-amber-100',
-        iconColor: t.priority === 'CRITICAL' ? 'text-rose-700' : 'text-amber-700',
-        urgent: t.priority === 'CRITICAL' || t.priority === 'HIGH',
+        iconBg: tItem.priority === 'CRITICAL' ? 'bg-rose-100' : 'bg-amber-100',
+        iconColor: tItem.priority === 'CRITICAL' ? 'text-rose-700' : 'text-amber-700',
+        urgent: tItem.priority === 'CRITICAL' || tItem.priority === 'HIGH',
       }));
       setRecentActivities(activities);
     } catch (err) {
@@ -160,7 +160,7 @@ export default function AdminCommandCenter() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t, language]);
 
   useEffect(() => {
     loadDashboardData();
@@ -197,15 +197,15 @@ export default function AdminCommandCenter() {
           <div className="mb-8">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/34 px-3 py-1.5 text-xs font-medium uppercase tracking-[0.22em] text-stone-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-xl">
               <Activity className="h-3.5 w-3.5 text-[#c3a26c]" />
-              Command Center
+              {t('platform.commandCenterSub', 'Command Center')}
             </div>
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div>
                 <h1 className="text-4xl font-semibold leading-[1.02] tracking-tight text-[#28241f] md:text-6xl">
-                  Residence Overview
+                  {t('platform.dashboard', 'Residence Overview')}
                 </h1>
                 <p className="mt-2 text-base text-stone-600">
-                  {new Date().toLocaleDateString('en-US', {
+                  {new Date().toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US', {
                     weekday: 'long',
                     day: 'numeric',
                     month: 'long',
@@ -217,24 +217,25 @@ export default function AdminCommandCenter() {
               {/* Global occupancy pill */}
               <div className="flex items-center gap-4 rounded-2xl border border-white/40 bg-white/30 backdrop-blur-sm px-5 py-4 shadow-sm">
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-[0.2em] text-stone-500">Overall occupancy</p>
+                  <p className="text-xs font-medium uppercase tracking-[0.2em] text-stone-500">{t('platform.occupancyRate', 'Overall occupancy')}</p>
                   <p className="font-mono text-2xl font-semibold text-[#c3a26c] leading-none mt-1">{globalPct}%</p>
                 </div>
                 <div className="h-10 w-px bg-white/40" />
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-[0.2em] text-stone-500">Total rooms</p>
+                  <p className="text-xs font-medium uppercase tracking-[0.2em] text-stone-500">{t('platform.totalRooms', 'Total rooms')}</p>
                   <p className="font-mono text-2xl font-semibold text-stone-700 leading-none mt-1">{totalRooms}</p>
                 </div>
                 <div className="h-10 w-px bg-white/40" />
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-[0.2em] text-stone-500">Buildings</p>
+                  <p className="text-xs font-medium uppercase tracking-[0.2em] text-stone-500">{t('platform.buildingOverview', 'Buildings')}</p>
                   <p className="font-mono text-2xl font-semibold text-stone-700 leading-none mt-1">{blocksData.length}</p>
                 </div>
                 <div className="h-10 w-px bg-white/40" />
                 <button
+                  type="button"
                   onClick={loadDashboardData}
                   className="p-2 rounded-xl bg-white/40 hover:bg-white/70 transition text-stone-700"
-                  title="Refresh from API"
+                  title={t('common.loading', 'Refresh from API')}
                 >
                   <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
                 </button>
@@ -252,16 +253,16 @@ export default function AdminCommandCenter() {
                 <div className="flex items-center gap-2">
                   <Building2 className="h-4 w-4 text-stone-500" />
                   <span className="text-xs font-medium uppercase tracking-[0.22em] text-stone-500">
-                    Building map
+                    {t('platform.roomManagement', 'Building Map')}
                   </span>
                 </div>
                 {isLoading ? (
                   <span className="text-xs text-stone-500 flex items-center gap-1">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading live data...
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('common.loading', 'Loading live data...')}
                   </span>
                 ) : (
                   <span className="text-xs text-stone-400">
-                    Click a block to inspect floors
+                    {t('common.search', 'Click a block to inspect floors')}
                   </span>
                 )}
               </div>
@@ -282,8 +283,7 @@ export default function AdminCommandCenter() {
                 !isLoading && (
                   <div className="rounded-2xl border border-dashed border-stone-300 py-12 text-center text-stone-500 bg-white/20">
                     <Building2 className="mx-auto h-8 w-8 text-stone-400 mb-2" />
-                    <p className="text-sm font-medium">No building nodes found in API.</p>
-                    <p className="text-xs text-stone-400 mt-1">Configure buildings in Residence Structure settings.</p>
+                    <p className="text-sm font-medium">{t('platform.buildingOverview', 'No building nodes found in API.')}</p>
                   </div>
                 )
               )}

@@ -54,9 +54,11 @@ import { useRegisterOtp } from "../hooks/useRegisterOtp";
 import { RegisterRequestBody } from "../types/register";
 import { useRegister } from "../hooks/useRegister";
 import { toast } from "sonner";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 export function RegisterForm() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { execute: registerUser, loading: registerLoading } = useRegister();
@@ -296,20 +298,20 @@ export function RegisterForm() {
     <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-4">
       {/* ========== BASIC INFORMATION ========== */}
       <div className="border-b border-stone-200 pb-3 mb-2">
-        <h3 className="text-sm font-bold text-stone-800">Basic Information</h3>
+        <h3 className="text-sm font-bold text-stone-800">{t("auth.basicInfo", "Basic Information")}</h3>
       </div>
 
       {/* Email với OTP */}
       <div className="space-y-1">
         <div className="flex items-center justify-between">
-          <label className="text-sm font-semibold text-stone-900">Email</label>
+          <label className="text-sm font-semibold text-stone-900">{t("auth.emailLabel", "Email address")}</label>
           {otpSent && (
             <button
               type="button"
               onClick={handleChangeEmail}
               className="text-xs font-medium text-[#9d7443] underline hover:text-[#7d5a33]"
             >
-              Change email
+              {t("auth.changeEmail", "Change email")}
             </button>
           )}
         </div>
@@ -322,7 +324,7 @@ export function RegisterForm() {
             <input
               {...register("email")}
               type="email"
-              placeholder="student@dormly.edu"
+              placeholder={t("auth.emailPlaceholder", "student@dormly.edu")}
               className={inputClass(Boolean(errors.email))}
               disabled={otpSent}
             />
@@ -342,7 +344,7 @@ export function RegisterForm() {
             ) : (
               <>
                 <Send className="size-4" />
-                Send code
+                {t("auth.sendCode", "Send code")}
               </>
             )}
           </button>
@@ -354,7 +356,7 @@ export function RegisterForm() {
         {otpSent && (
           <p className="text-xs text-emerald-600 flex items-center gap-1">
             <CheckCircle className="size-3" />
-            OTP code sent to your email. Please check your inbox.
+            {t("auth.otpSentNotice", "OTP code sent to your email. Please check your inbox.")}
           </p>
         )}
       </div>
@@ -363,7 +365,7 @@ export function RegisterForm() {
       {otpSent && (
         <div className="space-y-1">
           <label className="text-sm font-semibold text-stone-900">
-            Verification Code (OTP)
+            {t("auth.verificationCode", "Verification Code (OTP)")}
           </label>
           <div className="relative">
             <Lock
@@ -373,7 +375,7 @@ export function RegisterForm() {
             <input
               {...register("registrationCode")}
               type="text"
-              placeholder="Enter 6-digit code"
+              placeholder={t("auth.enterOtpPlaceholder", "Enter 6-digit code")}
               className={inputClass(Boolean(errors.registrationCode))}
               maxLength={6}
             />
@@ -394,7 +396,7 @@ export function RegisterForm() {
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
             <label className="text-sm font-semibold text-stone-900">
-              Full name
+              {t("auth.fullNameLabel", "Full Name")}
             </label>
             <div className="relative">
               <User
@@ -404,7 +406,7 @@ export function RegisterForm() {
               <input
                 {...register("fullName")}
                 type="text"
-                placeholder="Nguyen Van A"
+                placeholder={t("auth.fullNamePlaceholder", "Nguyen Van A")}
                 className={inputClass(Boolean(errors.fullName))}
               />
             </div>

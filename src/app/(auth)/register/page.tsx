@@ -4,8 +4,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { RegisterForm } from "./_components/register-form";
+import { LanguageSwitcher } from "@/_components/LanguageSwitcher";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 export default function RegisterPage() {
+  const { t } = useLanguage();
+
   return (
     <main className="relative min-h-[100dvh] overflow-y-auto bg-stone-950 text-stone-950">
       <img
@@ -15,7 +19,7 @@ export default function RegisterPage() {
         aria-hidden
       />
 
-      <div className="absolute left-6 top-6">
+      <div className="absolute left-6 top-6 z-20">
         <Image
           src="/logo_black.png"
           alt="Dormly"
@@ -26,8 +30,12 @@ export default function RegisterPage() {
         />
       </div>
 
+      <div className="absolute right-6 top-6 z-20">
+        <LanguageSwitcher variant="header" />
+      </div>
+
       <section className="relative z-10 flex min-h-[100dvh] items-center justify-center p-6 lg:ml-auto lg:w-[55%]">
-        <div className="relative w-full max-w-[840px] max-h-[90vh] overflow-y-auto rounded-[32px] bg-white/80 p-8 shadow-2xl backdrop-blur-sm">
+        <div className="relative w-full max-w-[840px] max-h-[90vh] overflow-y-auto rounded-[32px] bg-white/85 p-8 shadow-2xl backdrop-blur-sm">
           <header className="mb-6">
             <div className="mb-4 flex justify-center lg:hidden">
               <Image
@@ -40,11 +48,11 @@ export default function RegisterPage() {
             </div>
 
             <h2 className="text-center text-3xl font-semibold tracking-tight text-gray-900 lg:text-left">
-              Create your account
+              {t("auth.registerTitle", "Student Residence Registration")}
             </h2>
 
             <p className="mt-1 text-center text-sm text-gray-500 lg:text-left">
-              Join Dormly and start your smart living journey
+              {t("auth.registerSubtitle", "Complete your profile to request dorm room allocation.")}
             </p>
           </header>
 
@@ -52,17 +60,19 @@ export default function RegisterPage() {
 
           <div className="my-6 flex items-center gap-3">
             <div className="h-px flex-1 bg-gray-200" />
-            <span className="text-sm uppercase tracking-wide text-gray-400">or</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+              {t("common.or", "OR")}
+            </span>
             <div className="h-px flex-1 bg-gray-200" />
           </div>
 
           <p className="text-center text-sm text-gray-600">
-            Already have an account?{" "}
+            {t("auth.alreadyHaveAccount", "Already registered?")}{" "}
             <Link
               href="/login"
-              className="font-semibold text-blue-600 underline-offset-4 transition hover:text-blue-700 hover:underline"
+              className="font-semibold text-[#9d7443] underline-offset-4 transition hover:underline"
             >
-              Sign in
+              {t("auth.backToLogin", "Sign in")}
             </Link>
           </p>
         </div>

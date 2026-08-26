@@ -48,9 +48,9 @@ interface NavItem {
 
 const rawItems: NavItem[] = [
   { keyPath: "platform.dashboard", defaultLabel: "Home", href: "/student/home", icon: Home },
-  { keyPath: "student.myRoom", defaultLabel: "Residence", href: "/student/residence/room", icon: Sparkles },
+  { keyPath: "student.myRoom", defaultLabel: "My Room", href: "/student/residence/room", icon: Sparkles },
   { keyPath: "student.maintenanceRequests", defaultLabel: "Requests", href: "/student/requests", icon: Bell },
-  { keyPath: "student.chatManager", defaultLabel: "Chat", href: "/student/chat", icon: Bot },
+  { keyPath: "student.chatManager", defaultLabel: "Staff Chat", href: "/student/chat", icon: Bot },
   { keyPath: "common.profile", defaultLabel: "Profile", href: "/student/profile/account", icon: User },
 ];
 
@@ -99,7 +99,7 @@ export function StudentShellNav() {
   }, [user]);
 
   const isActive = (defaultLabel: string, href: string) => {
-    if (defaultLabel === "Residence") {
+    if (defaultLabel === "My Room" || defaultLabel === "Residence") {
       return (
         pathname?.startsWith("/student/residence") &&
         !pathname?.startsWith("/student/residence/requests")
@@ -119,23 +119,23 @@ export function StudentShellNav() {
   return (
     <>
       {/* Desktop Header */}
-      <div className="hidden lg:flex items-center justify-between w-full">
+      <div className="hidden lg:flex items-center justify-between w-full gap-4">
         {/* Logo */}
         <Link
           href="/student/home"
-          className="flex items-center gap-3 flex-shrink-0"
+          className="flex items-center gap-3 shrink-0"
         >
-          <div className="w-14 h-14 flex-shrink-0 flex items-center justify-center">
+          <div className="w-12 h-12 shrink-0 flex items-center justify-center">
             <Image
               src="/logo_black.png"
               alt="Dormly Logo"
-              width={100}
-              height={100}
+              width={90}
+              height={90}
               className="object-contain"
               priority
             />
           </div>
-          <div className="flex flex-col gap-0">
+          <div className="flex flex-col gap-0 hidden xl:flex">
             <span className="text-base font-semibold tracking-tight leading-tight text-stone-900">
               {t('platform.brand', 'Dormly')}
             </span>
@@ -146,7 +146,7 @@ export function StudentShellNav() {
         </Link>
 
         {/* Navigation Menu */}
-        <nav className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full border border-white/60 bg-white/32 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.78)] backdrop-blur-xl">
+        <nav className="flex items-center gap-1 rounded-full border border-white/60 bg-white/34 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.78)] backdrop-blur-xl shrink min-w-0">
           {rawItems.map((item) => {
             const active = isActive(item.defaultLabel, item.href);
             const Icon = item.icon;
@@ -157,21 +157,21 @@ export function StudentShellNav() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "relative flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition whitespace-nowrap",
+                  "relative flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] transition whitespace-nowrap shrink-0",
                   active
                     ? "bg-[#2f2a24] text-[#d6bd8a] shadow-[0_12px_28px_-16px_rgba(47,42,36,0.85)]"
                     : "text-stone-600 hover:bg-white/45 hover:text-stone-900",
                 )}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span>{localizedLabel}</span>
+                <span className="truncate">{localizedLabel}</span>
               </Link>
             );
           })}
         </nav>
 
         {/* Right Section: Language Switcher, Support & Profile */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {/* Language Switcher */}
           <LanguageSwitcher variant="header" />
 
@@ -181,7 +181,7 @@ export function StudentShellNav() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-10 w-10 rounded-full border border-white/60 bg-white/32 text-stone-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] hover:bg-white/55"
+                className="h-9 w-9 rounded-full border border-white/60 bg-white/32 text-stone-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] hover:bg-white/55"
               >
                 <AlertCircle className="h-4 w-4" />
               </Button>
@@ -244,7 +244,7 @@ export function StudentShellNav() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="relative h-10 w-10 rounded-full border border-white/60 bg-white/32 text-stone-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] hover:bg-white/55"
+                className="relative h-9 w-9 rounded-full border border-white/60 bg-white/32 text-stone-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] hover:bg-white/55"
               >
                 <Bell className="h-4 w-4" />
                 {notifications.length > 0 && (
@@ -262,21 +262,21 @@ export function StudentShellNav() {
                 <div className="flex items-center justify-between border-b border-stone-200/80 pb-2">
                   <div className="flex items-center gap-1.5 font-bold text-sm text-stone-800">
                     <Bell className="h-4 w-4 text-[#c3a26c]" />
-                    <span>{t('common.notifications', 'Thông Báo Sinh Viên')}</span>
+                    <span>{t('common.notifications', 'Student Notifications')}</span>
                   </div>
                   <span className="text-[11px] font-semibold text-stone-500 bg-white/60 px-2 py-0.5 rounded-full">
-                    {notifications.length} {t('common.notifications', 'thông báo')}
+                    {notifications.length} {t('common.notifications', 'notifications')}
                   </span>
                 </div>
 
                 {loadingNotifs ? (
-                  <div className="py-6 text-center text-xs text-stone-500">{t('common.loading', 'Đang tải thông báo...')}</div>
+                  <div className="py-6 text-center text-xs text-stone-500">{t('common.loading', 'Loading notifications...')}</div>
                 ) : notifications.length > 0 ? (
                   <div className="space-y-2">
                     {notifications.map((n, idx) => (
                       <div key={n.eventId || idx} className="rounded-xl border border-white/60 bg-white/50 p-3 space-y-1">
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold text-xs text-stone-900">{n.subject || t('common.notifications', 'Thông báo ký túc xá')}</span>
+                          <span className="font-semibold text-xs text-stone-900">{n.subject || t('common.notifications', 'Dormitory Notice')}</span>
                           <span className="text-[10px] text-stone-400">{n.createdAt ? new Date(n.createdAt).toLocaleDateString() : ''}</span>
                         </div>
                         <p className="text-xs text-stone-600 leading-snug">{n.message}</p>
@@ -284,7 +284,7 @@ export function StudentShellNav() {
                     ))}
                   </div>
                 ) : (
-                  <div className="py-6 text-center text-xs text-stone-500">{t('common.systemNormal', 'Chưa có thông báo mới.')}</div>
+                  <div className="py-6 text-center text-xs text-stone-500">{t('common.systemNormal', 'No notifications.')}</div>
                 )}
               </div>
             </PopoverContent>
@@ -295,7 +295,7 @@ export function StudentShellNav() {
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
-                className="h-10 gap-2 rounded-full border border-white/60 bg-white/32 px-2 pr-3 text-stone-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] hover:bg-white/55"
+                className="h-9 gap-2 rounded-full border border-white/60 bg-white/32 px-2 pr-3 text-stone-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] hover:bg-white/55"
               >
                 <Avatar className="h-7 w-7">
                   <AvatarImage src={`https://ui-avatars.com/api/?name=${encodeURIComponent(studentInfo.name)}&background=2f2a24&color=d6bd8a&size=64`} alt={studentInfo.name} />
@@ -303,7 +303,7 @@ export function StudentShellNav() {
                     {studentInfo.initials}
                   </AvatarFallback>
                 </Avatar>
-                <span className="text-xs font-semibold text-stone-800">
+                <span className="text-xs font-semibold text-stone-800 hidden sm:inline">
                   {studentInfo.name.split(" ")[0]}
                 </span>
               </Button>

@@ -3,18 +3,21 @@
 import { cn } from '@/lib/utils';
 import { ChevronRight } from 'lucide-react';
 import { QuickAction } from '../_types/types';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface QuickActionsProps {
   actions: QuickAction[];
 }
 
 export function QuickActions({ actions }: QuickActionsProps) {
+  const { t } = useLanguage();
+
   return (
     <div className="rounded-2xl border border-white/40 bg-white/30 backdrop-blur-sm overflow-hidden shadow-sm">
       {/* Header */}
       <div className="px-5 py-4 border-b border-white/40">
         <p className="text-xs font-bold uppercase tracking-[0.22em] text-stone-700">
-          Quick access
+          {t('platform.quickActions', 'Quick access')}
         </p>
       </div>
 
@@ -41,7 +44,6 @@ export function QuickActions({ actions }: QuickActionsProps) {
               <p className="text-sm font-medium text-stone-500 truncate mt-1 leading-none">{action.desc}</p>
             </div>
 
-            {/* Badge số - chữ đậm và rực rỡ */}
             {action.badge != null && action.badge > 0 && (
               <span className={cn(
                 "text-sm font-extrabold px-3 py-1 rounded-full tabular-nums shrink-0 ml-3 border-2 shadow-sm",

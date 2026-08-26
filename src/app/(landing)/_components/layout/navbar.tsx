@@ -5,13 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { Button } from "@/_components/ui/button";
-
-const CINEMATIC_LINKS = [
-  { label: "Pain Point", id: "pain-point" },
-  { label: "Features", id: "features" },
-  { label: "Dashboard", id: "dashboard-ai" },
-  { label: "Begin", id: "final-cta" },
-] as const;
+import { LanguageSwitcher } from "@/_components/LanguageSwitcher";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 type NavbarProps = {
   variant?: "default" | "cinematic";
@@ -20,6 +15,7 @@ type NavbarProps = {
 export function Navbar({ variant = "default" }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const isCinematic = variant === "cinematic";
+  const { t } = useLanguage();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 48);
@@ -32,7 +28,11 @@ export function Navbar({ variant = "default" }: NavbarProps) {
     window.dispatchEvent(new CustomEvent("dormly:navigate", { detail: { id } }));
   }, []);
 
-  const links = isCinematic ? CINEMATIC_LINKS : [];
+  const cinematicLinks = [
+    { label: t("landing.keyFeatures", "Features"), id: "features" },
+    { label: t("landing.explorePlatform", "Command Center"), id: "dashboard-ai" },
+    { label: t("landing.studentExperience", "Student Portal"), id: "final-cta" },
+  ];
 
   return (
     <header
@@ -64,9 +64,9 @@ export function Navbar({ variant = "default" }: NavbarProps) {
           />
         </button>
 
-        {links.length > 0 && (
+        {isCinematic && (
           <div className="hidden items-center gap-0.5 rounded-full border border-stone-950/10 bg-white/35 p-1 backdrop-blur-md md:flex">
-            {links.map(({ label, id }) => (
+            {cinematicLinks.map(({ label, id }) => (
               <button
                 key={id}
                 type="button"
@@ -80,20 +80,22 @@ export function Navbar({ variant = "default" }: NavbarProps) {
         )}
 
         <div className="flex items-center gap-2">
+          <LanguageSwitcher variant="header" />
+
           <Button
             asChild
             variant="ghost"
             size="sm"
             className="rounded-full border border-stone-300 bg-white/50 px-4 text-stone-700 transition hover:bg-white/80 hover:text-stone-950 sm:inline-flex"
           >
-            <Link href="/login">Sign in</Link>
+            <Link href="/login">{t("auth.loginButton", "Sign in")}</Link>
           </Button>
           <Button
             asChild
             size="sm"
             className="rounded-full bg-stone-950 px-4 text-white hover:bg-stone-800 active:scale-[0.98]"
           >
-            <Link href="/register">Request access</Link>
+            <Link href="/register">{t("auth.registerButton", "Request access")}</Link>
           </Button>
         </div>
       </nav>

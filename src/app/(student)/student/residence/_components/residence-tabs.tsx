@@ -5,22 +5,25 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FileText, Home, Receipt } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/i18n/LanguageContext";
 
-const tabs = [
-  { label: "Room", href: "/student/residence/room", icon: Home },
-  { label: "Documents", href: "/student/residence/documents", icon: FileText },
-  { label: "Invoices", href: "/student/residence/invoices", icon: Receipt },
+const rawTabs = [
+  { keyPath: "student.myRoom", defaultLabel: "Room", href: "/student/residence/room", icon: Home },
+  { keyPath: "student.contractInfo", defaultLabel: "Documents", href: "/student/residence/documents", icon: FileText },
+  { keyPath: "student.paymentHistory", defaultLabel: "Invoices", href: "/student/residence/invoices", icon: Receipt },
 ];
 
 export function ResidenceTabs() {
   const pathname = usePathname();
+  const { t } = useLanguage();
 
   return (
     <nav className="flex w-full gap-2 overflow-x-auto rounded-full border border-white/60 bg-white/34 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.78)] backdrop-blur-xl sm:w-fit">
-      {tabs.map((tab) => {
+      {rawTabs.map((tab) => {
         const Icon = tab.icon;
         const active =
           pathname === tab.href || pathname?.startsWith(`${tab.href}/`);
+        const localizedLabel = t(tab.keyPath, tab.defaultLabel);
 
         return (
           <Link
@@ -39,7 +42,7 @@ export function ResidenceTabs() {
                 active ? "text-[#d6bd8a]" : "text-stone-500"
               )}
             />
-            {tab.label}
+            {localizedLabel}
           </Link>
         );
       })}

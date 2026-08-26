@@ -8,24 +8,16 @@ import {
   FileText,
   Loader2,
   RefreshCw,
-  UploadCloud,
 } from "lucide-react";
 import { ResidenceTabs } from "../_components/residence-tabs";
 import { StatusBadge } from "../_components/status-badge";
 import { useDocuments } from "./hooks/useDocuments";
 import { useDocumentFile } from "./hooks/useDocumentFile";
 import { uploadDocument } from "./services/documentService";
-
-function formatDate(iso?: string) {
-  if (!iso) return "";
-  return new Date(iso).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
+import { useLanguage } from "@/i18n/LanguageContext";
 
 export default function StudentDocumentsPage() {
+  const { t, language } = useLanguage();
   const { documents, status, error, refetch } = useDocuments();
   const { openFile, downloadFile, status: fileStatus } = useDocumentFile();
   const isLoading = status === "idle" || status === "loading";
@@ -34,6 +26,15 @@ export default function StudentDocumentsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeUploadType, setActiveUploadType] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+
+  const formatDate = (iso?: string) => {
+    if (!iso) return "";
+    return new Date(iso).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-GB', {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
 
   const handleTriggerUpload = (docType: string) => {
     setActiveUploadType(docType);
@@ -53,7 +54,7 @@ export default function StudentDocumentsPage() {
       await refetch();
     } catch (err: any) {
       console.error("Failed to upload document:", err);
-      alert(err?.response?.data?.message || err?.message || "Lỗi khi tải lên tài liệu");
+      alert(err?.response?.data?.message || err?.message || t("common.cancel", "Upload document failed."));
     } finally {
       setIsUploading(false);
       setActiveUploadType(null);
@@ -73,13 +74,13 @@ export default function StudentDocumentsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.24em] text-stone-500">
-            Residence
+            {t("student.studentPortal", "Residence Portal")}
           </p>
           <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#28231f] sm:text-5xl">
-            Documents
+            {t("student.contractInfo", "Residence Documents")}
           </h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-stone-600">
-            Keep required residence files visible, verified, and easy to update.
+            {t("auth.uploadDocuments", "Keep required residence files visible, verified, and easy to update.")}
           </p>
         </div>
         <ResidenceTabs />
@@ -91,27 +92,26 @@ export default function StudentDocumentsPage() {
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-white/65 bg-white/36 px-3 py-1.5 text-xs font-medium uppercase tracking-[0.2em] text-stone-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.78)] backdrop-blur-xl">
                 <FileText className="h-3.5 w-3.5 text-[#9d7443]" />
-                Uploaded Documents
+                {t("student.contractInfo", "Uploaded Documents")}
               </div>
               <h2 className="mt-5 text-3xl font-semibold tracking-tight text-stone-900">
-                Required files
+                {t("auth.uploadDocuments", "Required Files")}
               </h2>
             </div>
-        
           </div>
 
           {isLoading && (
             <div className="mt-10 flex items-center justify-center gap-2 text-sm text-stone-500">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Loading documents...
+              {t("common.loading", "Loading documents...")}
             </div>
           )}
 
           {status === "error" && (
             <div className="mt-7 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
               {error}
-              <button onClick={refetch} className="ml-3 font-medium underline underline-offset-2">
-                Try again
+              <button type="button" onClick={refetch} className="ml-3 font-medium underline underline-offset-2">
+                {t("common.loading", "Try again")}
               </button>
             </div>
           )}
@@ -132,14 +132,14 @@ export default function StudentDocumentsPage() {
                         <h3 className="font-semibold text-stone-900">{document.name}</h3>
                         <p className="mt-1 text-sm text-stone-500">
                           {document.uploaded
-                            ? `Uploaded on ${formatDate(document.updatedAt)}`
-                            : "Not uploaded yet"}
+                            ? `${t("common.completed", "Uploaded on")} ${formatDate(document.updatedAt)}`
+                            : t("common.pending", "Not uploaded yet")}
                         </p>
                         {document.status === "REJECTED" && (
                           <p className="mt-1 text-sm text-rose-600 font-medium break-words whitespace-pre-wrap">
                             {document.rejectReason
-                              ? `Lý do từ chối: ${document.rejectReason}`
-                              : 'Tài liệu bị từ chối. Vui lòng liên hệ quản lý để biết lý do.'}
+                              ? `${t("common.urgent", "Rejection reason")}: ${document.rejectReason}`
+                              : t("common.urgent", "Document rejected. Please re-upload clear file.")}
                           </p>
                         )}
                       </div>
@@ -152,14 +152,16 @@ export default function StudentDocumentsPage() {
                       {document.uploaded && document.fileUrl && (
                         <>
                           <button
+                            type="button"
                             disabled={isFileLoading}
                             onClick={() => openFile(document.fileUrl!)}
                             className="inline-flex h-9 items-center gap-2 rounded-full border border-stone-300/70 bg-white/44 px-3 text-xs font-medium text-stone-700 transition hover:bg-white active:scale-[0.98] disabled:opacity-50"
                           >
                             <Eye className="h-3.5 w-3.5" />
-                            View
+                            {t("common.viewAll", "View")}
                           </button>
                           <button
+                            type="button"
                             disabled={isFileLoading}
                             onClick={() =>
                               downloadFile(
@@ -170,11 +172,12 @@ export default function StudentDocumentsPage() {
                             className="inline-flex h-9 items-center gap-2 rounded-full border border-stone-300/70 bg-white/44 px-3 text-xs font-medium text-stone-700 transition hover:bg-white active:scale-[0.98] disabled:opacity-50"
                           >
                             <Download className="h-3.5 w-3.5" />
-                            Download
+                            {t("common.save", "Download")}
                           </button>
                         </>
                       )}
                       <button
+                        type="button"
                         disabled={isUploading && activeUploadType === document.documentType}
                         onClick={() => handleTriggerUpload(document.documentType)}
                         className="inline-flex h-9 items-center gap-2 rounded-full border border-stone-300/70 bg-white/44 px-3 text-xs font-medium text-stone-700 transition hover:bg-white active:scale-[0.98] disabled:opacity-50"
@@ -184,7 +187,7 @@ export default function StudentDocumentsPage() {
                         ) : (
                           <RefreshCw className="h-3.5 w-3.5" />
                         )}
-                        {document.uploaded ? "Replace" : "Upload"}
+                        {document.uploaded ? t("common.edit", "Replace") : t("auth.uploadDocuments", "Upload")}
                       </button>
                     </div>
                   </div>
@@ -197,7 +200,7 @@ export default function StudentDocumentsPage() {
         <aside className="space-y-6">
           <div className="rounded-[1.75rem] border border-white/60 bg-[#2f2a24]/92 p-5 text-stone-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-xl sm:p-6">
             <p className="text-xs font-medium uppercase tracking-[0.22em] text-stone-400">
-              Verification Status
+              {t("common.status", "Verification Status")}
             </p>
             <div className="mt-6 space-y-3">
               {documents.map((document) => (
@@ -216,13 +219,13 @@ export default function StudentDocumentsPage() {
 
           <div className="rounded-[1.75rem] border border-[#2f2a24]/10 bg-[#d9cbb8] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.42)] sm:p-6">
             <p className="text-xs font-medium uppercase tracking-[0.22em] text-stone-600">
-              Document Guidelines
+              {t("student.contractInfo", "Document Guidelines")}
             </p>
 
             <div className="mt-4 space-y-3">
               <div className="rounded-[1.25rem] border border-stone-900/10 bg-white/34 p-4">
                 <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone-500">
-                  Accepted formats
+                  {t("auth.uploadDocuments", "Accepted formats")}
                 </p>
                 <p className="mt-2 text-sm leading-6 text-stone-700">
                   PDF, JPG, PNG (max 10MB per file)
@@ -231,29 +234,29 @@ export default function StudentDocumentsPage() {
 
               <div className="rounded-[1.25rem] border border-stone-900/10 bg-white/34 p-4">
                 <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone-500">
-                  Clear & readable
+                  {t("auth.uploadDocuments", "Clear & readable")}
                 </p>
                 <p className="mt-2 text-sm leading-6 text-stone-700">
-                  Ensure all text and photos are sharp, well-lit, and uncropped
+                  {t("auth.lifestyleSub", "Ensure all text and photos are sharp, well-lit, and uncropped")}
                 </p>
               </div>
 
               <div className="rounded-[1.25rem] border border-stone-900/10 bg-white/34 p-4">
                 <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone-500">
-                  Processing time
+                  {t("common.loading", "Processing time")}
                 </p>
                 <p className="mt-2 text-sm leading-6 text-stone-700">
-                  Documents are usually verified within 2-3 business days
+                  {t("auth.otpSentNotice", "Documents are usually verified within 2-3 business days")}
                 </p>
               </div>
             </div>
 
             <div className="mt-4 rounded-[1.25rem] border border-stone-900/10 bg-white/34 p-4">
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone-500">
-                Need help?
+                {t("student.emergencyContact", "Need help?")}
               </p>
               <p className="mt-2 text-sm leading-6 text-stone-700">
-                Contact the residence office at <strong>support@dormly.com</strong>
+                {t("student.chatManager", "Contact office at")} <strong>support@dormly.com</strong>
               </p>
             </div>
           </div>

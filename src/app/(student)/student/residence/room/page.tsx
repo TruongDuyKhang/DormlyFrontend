@@ -19,19 +19,15 @@ import { buildingService } from "@/services/buildingService";
 import { transferRequestService } from "@/services/transferRequestService";
 import type { BuildingNodeResponseDto } from "@/types/models";
 import { toast } from "sonner";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 export default function StudentRoomPage() {
+  const { t, language } = useLanguage();
   const { currentRoom, history, isLoading, error } = useCurrentRoom();
   const [isNodesLoading, setIsNodesLoading] = useState(false);
-  const [roomNode, setRoomNode] = useState<BuildingNodeResponseDto | null>(
-    null,
-  );
-  const [floorNode, setFloorNode] = useState<BuildingNodeResponseDto | null>(
-    null,
-  );
-  const [blockNode, setBlockNode] = useState<BuildingNodeResponseDto | null>(
-    null,
-  );
+  const [roomNode, setRoomNode] = useState<BuildingNodeResponseDto | null>(null);
+  const [floorNode, setFloorNode] = useState<BuildingNodeResponseDto | null>(null);
+  const [blockNode, setBlockNode] = useState<BuildingNodeResponseDto | null>(null);
 
   // Transfer Modal State
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
@@ -76,20 +72,23 @@ export default function StudentRoomPage() {
   const rawRoomName =
     roomNode?.name ||
     (currentRoom?.roomNodeId ? `#${currentRoom.roomNodeId.slice(0, 6)}` : "");
+  
+  const roomPrefix = language === 'vi' ? 'Phòng' : 'Room';
   const roomTitle = rawRoomName
-    ? rawRoomName.toLowerCase().includes("phòng") ||
-      rawRoomName.toLowerCase().includes("phong")
+    ? rawRoomName.toLowerCase().includes("room") || rawRoomName.toLowerCase().includes("phòng") || rawRoomName.toLowerCase().includes("phong")
       ? rawRoomName
-      : `Phòng ${rawRoomName}`
-    : "Thông Tin Phòng Ở";
+      : `${roomPrefix} ${rawRoomName}`
+    : t("student.myRoom", "Room Details");
 
-  const blockName = blockNode?.name || "Chưa xác định";
-  const floorName = floorNode?.name || "Chưa xác định";
+  const blockName = blockNode?.name || t("common.pending", "Unassigned");
+  const floorName = floorNode?.name || t("common.pending", "Unassigned");
   const maxCap = roomNode?.maxCapacity ?? 0;
   const currOcc = roomNode?.currentOccupancy ?? 0;
 
+  const dateLocale = language === 'vi' ? 'vi-VN' : 'en-US';
+
   const startDateStr = currentRoom?.startDate
-    ? new Date(currentRoom.startDate).toLocaleDateString("vi-VN", {
+    ? new Date(currentRoom.startDate).toLocaleDateString(dateLocale, {
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
@@ -97,12 +96,12 @@ export default function StudentRoomPage() {
     : "---";
 
   const endDateStr = currentRoom?.endDate
-    ? new Date(currentRoom.endDate).toLocaleDateString("vi-VN", {
+    ? new Date(currentRoom.endDate).toLocaleDateString(dateLocale, {
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
       })
-    : "Không thời hạn";
+    : t("student.contractValidUntil", "Indefinite");
 
   const isContractActive = Boolean(
     currentRoom &&
@@ -111,35 +110,35 @@ export default function StudentRoomPage() {
   );
 
   const residenceStatusLabel = isContractActive
-    ? "Đang Cư Trú (Hợp Đồng Hiệu Lực)"
+    ? t("common.active", "Active Resident (Valid Agreement)")
     : currentRoom
-      ? "Đã Hết Hạn Hợp Đồng"
-      : "Chưa Có Hợp Đồng";
+      ? t("common.inactive", "Contract Expired")
+      : t("common.pending", "No Active Contract");
 
   const roomStats = [
-    { label: "Tòa Nhà", value: blockName, icon: Building2 },
-    { label: "Tầng", value: floorName, icon: Layers3 },
+    { label: t("student.buildingName", "Building"), value: blockName, icon: Building2 },
+    { label: t("platform.buildingOverview", "Floor"), value: floorName, icon: Layers3 },
     {
-      label: "Loại Phòng",
-      value: maxCap > 0 ? `${maxCap} Giường Tiêu Chuẩn` : "Phòng KTX",
+      label: t("student.myRoom", "Room Type"),
+      value: maxCap > 0 ? `${maxCap} ${t("student.utilities", "Standard Beds")}` : t("student.myRoom", "Dorm Room"),
       icon: BedDouble,
     },
     {
-      label: "Sức Chứa",
+      label: t("platform.occupancyRate", "Capacity"),
       value: maxCap > 0 ? `${currOcc} / ${maxCap}` : "---",
       icon: Users,
     },
   ];
 
   const roomInfo = [
-    ["Mã Phòng", roomNode?.name || currentRoom?.roomNodeId || "---"],
-    ["Người Xếp Phòng", currentRoom?.assignedBy || "Ban Quản trị"],
+    [t("student.roomNumber", "Room Code"), roomNode?.name || currentRoom?.roomNodeId || "---"],
+    [t("platform.allocateRoom", "Assigned By"), currentRoom?.assignedBy || t("platform.brand", "Dormly Management")],
     [
-      "Thời Hạn Hợp Đồng",
+      t("student.contractValidUntil", "Contract Term"),
       currentRoom ? `${startDateStr} - ${endDateStr}` : "---",
     ],
-    ["Trạng Thái Cư Trú", residenceStatusLabel],
-    ["Ghi Chú", currentRoom?.notes || "Xếp phòng sinh viên chính thức"],
+    [t("common.status", "Residence Status"), residenceStatusLabel],
+    [t("common.operationalUpdates", "Notes"), currentRoom?.notes || t("auth.registerTitle", "Official Student Placement")],
   ];
 
   const handleOpenTransferModal = () => {
@@ -150,7 +149,7 @@ export default function StudentRoomPage() {
   const handleSubmitTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!transferReason.trim()) {
-      toast.error("Vui lòng nhập lý do xin chuyển phòng");
+      toast.error(t("student.reportIssue", "Please specify the transfer reason."));
       return;
     }
     setIsSubmittingTransfer(true);
@@ -158,13 +157,13 @@ export default function StudentRoomPage() {
       await transferRequestService.submitRequest({
         reason: transferReason.trim(),
       });
-      toast.success("Đã gửi yêu cầu chuyển phòng thành công đến Ban Quản Trị!");
+      toast.success(t("common.completed", "Room transfer request submitted successfully!"));
       setIsTransferModalOpen(false);
       setTransferReason("");
     } catch (err: any) {
       console.error("Failed to submit transfer request:", err);
       toast.error(
-        err?.response?.data?.message || "Gửi yêu cầu chuyển phòng thất bại",
+        err?.response?.data?.message || t("common.cancel", "Transfer request failed to send."),
       );
     } finally {
       setIsSubmittingTransfer(false);
@@ -178,30 +177,30 @@ export default function StudentRoomPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.24em] text-stone-500">
-            Residence
+            {t("student.studentPortal", "Residence Portal")}
           </p>
           <div className="flex items-center gap-3">
             <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#28231f] sm:text-5xl">
-              {currentRoom ? roomTitle : "Thông Tin Phòng Ở"}
+              {currentRoom ? roomTitle : t("student.myRoom", "Room Information")}
             </h1>
             {pageLoading && (
               <Loader2 className="h-5 w-5 animate-spin text-stone-500 mt-2" />
             )}
           </div>
           <p className="mt-3 max-w-2xl text-base leading-7 text-stone-600">
-            Xem thông tin chi tiết phòng ở, tiện ích và thời hạn hợp đồng cư
-            trú.
+            {t("landing.heroSubtitle", "Inspect room specs, amenities, roommates, and contract terms.")}
           </p>
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
           {currentRoom && (
             <button
+              type="button"
               onClick={handleOpenTransferModal}
               className="inline-flex items-center gap-2 rounded-xl bg-[#c3a26c] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#b08e58] transition"
             >
               <ArrowRightLeft className="h-4 w-4" />
-              Yêu Cầu Chuyển Phòng
+              {t("student.reportIssue", "Request Room Transfer")}
             </button>
           )}
           <ResidenceTabs />
@@ -212,7 +211,7 @@ export default function StudentRoomPage() {
         <div className="rounded-3xl border border-white/60 bg-white/50 p-12 text-center backdrop-blur-md shadow-sm">
           <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#c3a26c]" />
           <p className="mt-3 text-sm text-stone-600 font-medium">
-            Đang tải thông tin cư trú...
+            {t("common.loading", "Loading residence details...")}
           </p>
         </div>
       ) : !currentRoom ? (
@@ -221,12 +220,10 @@ export default function StudentRoomPage() {
             <AlertCircle className="h-7 w-7" />
           </div>
           <h2 className="text-xl font-bold text-stone-800">
-            Chưa Được Xếp Phòng Cư Trú
+            {t("student.myRoom", "Unassigned Room Placement")}
           </h2>
           <p className="mx-auto max-w-md text-sm text-stone-600">
-            Hiện tại bạn chưa có thông tin hợp đồng phân phòng cư trú trên hệ
-            thống. Nếu bạn đã đăng ký hoặc cần hỗ trợ xếp phòng, vui lòng liên
-            hệ Ban Quản Trị.
+            {t("auth.registerSubtitle", "No room contract is currently active under your account. Please contact management if you require room assignment.")}
           </p>
         </div>
       ) : (
@@ -262,14 +259,15 @@ export default function StudentRoomPage() {
           <div className="rounded-3xl border border-white/60 bg-white/60 p-6 backdrop-blur-xl shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-lg font-bold text-stone-800">
-                Chi Tiết Hợp Đồng Cư Trú
+                {t("student.contractInfo", "Residence Agreement Details")}
               </h3>
               <button
+                type="button"
                 onClick={handleOpenTransferModal}
                 className="text-xs font-semibold text-[#c3a26c] hover:underline flex items-center gap-1"
               >
                 <ArrowRightLeft className="h-3.5 w-3.5" />
-                Xin chuyển sang phòng khác
+                {t("student.reportIssue", "Request transfer to another room")}
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
@@ -294,9 +292,10 @@ export default function StudentRoomPage() {
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="font-bold text-lg text-stone-800 flex items-center gap-2">
                 <ArrowRightLeft className="h-5 w-5 text-[#c3a26c]" />
-                Yêu Cầu Chuyển Phòng Cư Trú
+                {t("student.reportIssue", "Request Room Transfer")}
               </h3>
               <button
+                type="button"
                 onClick={() => setIsTransferModalOpen(false)}
                 className="rounded-full p-1.5 text-stone-400 hover:bg-stone-100"
               >
@@ -307,18 +306,17 @@ export default function StudentRoomPage() {
             <form onSubmit={handleSubmitTransfer} className="space-y-4">
               <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
                 <p>
-                  <strong>Phòng hiện tại:</strong> {roomTitle} ({blockName} -{" "}
+                  <strong>{t("student.myRoom", "Current Room")}:</strong> {roomTitle} ({blockName} -{" "}
                   {floorName})
                 </p>
                 <p className="mt-1">
-                  Yêu cầu của bạn sẽ được gửi tới Ban Quản Trị KTX để xem xét
-                  duyệt chuyển phòng.
+                  {t("auth.registerSubtitle", "Your request will be submitted directly to management for review and allocation.")}
                 </p>
               </div>
 
               <div>
                 <label className="block text-sm font-semibold text-stone-700 mb-1.5">
-                  Lý do xin chuyển phòng{" "}
+                  {t("student.reportIssue", "Reason for transfer")}{" "}
                   <span className="text-rose-500">*</span>
                 </label>
                 <textarea
@@ -326,7 +324,7 @@ export default function StudentRoomPage() {
                   required
                   value={transferReason}
                   onChange={(e) => setTransferReason(e.target.value)}
-                  placeholder="Nhập chi tiết lý do (ví dụ: Muốn chuyển sang tầng thấp hơn, không phù hợp giờ giấc với bạn cùng phòng cũ, lý do sức khỏe...)"
+                  placeholder={t("student.reportIssue", "Describe reasons for room transfer (e.g. lower floor preference, schedule conflict, health reasons...)")}
                   className="w-full rounded-2xl border border-stone-300 p-3.5 text-sm focus:border-[#c3a26c] focus:outline-none"
                 />
               </div>
@@ -338,7 +336,7 @@ export default function StudentRoomPage() {
                   disabled={isSubmittingTransfer}
                   className="rounded-xl border border-stone-300 px-5 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100"
                 >
-                  Hủy bỏ
+                  {t("common.cancel", "Cancel")}
                 </button>
                 <button
                   type="submit"
@@ -348,7 +346,7 @@ export default function StudentRoomPage() {
                   {isSubmittingTransfer && (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   )}
-                  Gửi yêu cầu
+                  {t("common.submit", "Submit Request")}
                 </button>
               </div>
             </form>
