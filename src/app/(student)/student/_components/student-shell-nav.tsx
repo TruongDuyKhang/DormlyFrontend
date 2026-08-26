@@ -51,7 +51,6 @@ const rawItems: NavItem[] = [
   { keyPath: "student.myRoom", defaultLabel: "My Room", href: "/student/residence/room", icon: Sparkles },
   { keyPath: "student.maintenanceRequests", defaultLabel: "Requests", href: "/student/requests", icon: Bell },
   { keyPath: "student.chatManager", defaultLabel: "Staff Chat", href: "/student/chat", icon: Bot },
-  { keyPath: "common.profile", defaultLabel: "Profile", href: "/student/profile/account", icon: User },
 ];
 
 export function StudentShellNav() {
@@ -119,18 +118,18 @@ export function StudentShellNav() {
   return (
     <>
       {/* Desktop Header */}
-      <div className="hidden lg:flex items-center justify-between w-full gap-4">
+      <div className="hidden lg:flex items-center justify-between w-full gap-3">
         {/* Logo */}
         <Link
           href="/student/home"
           className="flex items-center gap-3 shrink-0"
         >
-          <div className="w-12 h-12 shrink-0 flex items-center justify-center">
+          <div className="w-11 h-11 shrink-0 flex items-center justify-center">
             <Image
               src="/logo_black.png"
               alt="Dormly Logo"
-              width={90}
-              height={90}
+              width={80}
+              height={80}
               className="object-contain"
               priority
             />
@@ -139,14 +138,14 @@ export function StudentShellNav() {
             <span className="text-base font-semibold tracking-tight leading-tight text-stone-900">
               {t('platform.brand', 'Dormly')}
             </span>
-            <span className="text-[0.62rem] uppercase tracking-[0.2em] text-stone-500 leading-tight">
+            <span className="text-[0.6rem] uppercase tracking-[0.2em] text-stone-500 leading-tight">
               {t('student.studentPortal', 'Student Residence')}
             </span>
           </div>
         </Link>
 
         {/* Navigation Menu */}
-        <nav className="flex items-center gap-1 rounded-full border border-white/60 bg-white/34 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.78)] backdrop-blur-xl shrink min-w-0">
+        <nav className="flex items-center gap-1 rounded-full border border-white/60 bg-white/34 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.78)] backdrop-blur-xl shrink min-w-0 max-w-fit">
           {rawItems.map((item) => {
             const active = isActive(item.defaultLabel, item.href);
             const Icon = item.icon;
@@ -157,7 +156,7 @@ export function StudentShellNav() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "relative flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] transition whitespace-nowrap shrink-0",
+                  "relative flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] transition whitespace-nowrap shrink-0",
                   active
                     ? "bg-[#2f2a24] text-[#d6bd8a] shadow-[0_12px_28px_-16px_rgba(47,42,36,0.85)]"
                     : "text-stone-600 hover:bg-white/45 hover:text-stone-900",
@@ -354,7 +353,7 @@ export function StudentShellNav() {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-5 rounded-[1.5rem] border border-white/60 bg-[#f7f2ea]/86 p-1.5 shadow-[0_24px_60px_-38px_rgba(38,35,31,0.75),inset_0_1px_0_rgba(255,255,255,0.82)] backdrop-blur-2xl lg:hidden">
+      <nav className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-4 rounded-[1.5rem] border border-white/60 bg-[#f7f2ea]/86 p-1.5 shadow-[0_24px_60px_-38px_rgba(38,35,31,0.75),inset_0_1px_0_rgba(255,255,255,0.82)] backdrop-blur-2xl lg:hidden">
         {rawItems.map((item) => {
           const active = isActive(item.defaultLabel, item.href);
           const Icon = item.icon;

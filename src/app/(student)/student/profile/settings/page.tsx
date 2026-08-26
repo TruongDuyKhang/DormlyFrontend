@@ -1,7 +1,6 @@
 // app/(student)/profile/settings/page.tsx
 'use client';
 
-import { useState, useEffect } from 'react';
 import { ProfileTabs } from '../_components/profile-tabs';
 import { SecuritySettings } from '../_components/security-settings';
 import { ContactInfo } from '../_components/contact-info';
@@ -9,8 +8,10 @@ import { useStudentProfile } from '@/hooks/useStudentProfile';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import type { Student } from '../_components/types';
 import { Loader2 } from 'lucide-react';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export default function SettingsPage() {
+  const { t } = useLanguage();
   const { profile, isLoading: profileLoading } = useStudentProfile();
   const { user, isLoading: userLoading } = useCurrentUser();
 
@@ -29,7 +30,7 @@ export default function SettingsPage() {
     phoneNumber: user?.phoneNumber || '',
     gender: normalizeGender(user?.gender),
     dateOfBirth: user?.dateOfBirth ? user.dateOfBirth.split('T')[0] : '',
-    faculty: 'Khoa Công nghệ Thông tin',
+    faculty: profile?.major || 'Information Technology',
     major: profile?.major || '',
     academicYear: profile?.startYear ? `${new Date().getFullYear() - profile.startYear + 1}` : '',
     avatar:
@@ -45,16 +46,16 @@ export default function SettingsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.24em] text-stone-500">
-            My Profile
+            {t("common.profile", "My Profile")}
           </p>
           <div className="flex items-center gap-3">
             <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#28241f] sm:text-5xl">
-              Settings
+              {t("platform.settings", "Settings")}
             </h1>
             {isLoading && <Loader2 className="h-5 w-5 animate-spin text-stone-500 mt-2" />}
           </div>
           <p className="mt-3 max-w-2xl text-base leading-7 text-stone-600">
-            Manage your account security and contact preferences
+            {t("auth.registerSubtitle", "Manage your account security, password, and contact preferences")}
           </p>
         </div>
         <ProfileTabs />

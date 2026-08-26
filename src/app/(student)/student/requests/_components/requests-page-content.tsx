@@ -11,16 +11,18 @@ import { RequestDetailModal } from "./request-detail-modal";
 import { useTickets } from "../hooks/useTickets";
 import { useTicketDetail } from "../hooks/useTicketDetail";
 import type { TabType, TicketStatus } from "../types/ticket";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 const getStatusGroup = (status: TicketStatus): TabType => {
   if (status === "OPEN") return "open";
   if (status === "IN_PROGRESS") return "in_progress";
-  return "completed"; // RESOLVED, REJECTED, CLOSED
+  return "completed";
 };
 
 export function RequestsPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useLanguage();
 
   const [activeTab, setActiveTab] = useState<TabType>("open");
   const [activeCategory, setActiveCategory] = useState("all");
@@ -35,7 +37,6 @@ export function RequestsPageContent() {
     addComment,
   } = useTicketDetail(selectedTicketId);
 
-  // Đọc ticketId từ URL khi vào trang (deep-link từ Home)
   useEffect(() => {
     const ticketIdFromUrl = searchParams.get("ticketId");
     if (ticketIdFromUrl) {
@@ -61,28 +62,27 @@ export function RequestsPageContent() {
   );
 
   const filteredTickets = tickets
-    .filter((t) => getStatusGroup(t.status) === activeTab)
-    .filter((t) => activeCategory === "all" || t.category === activeCategory)
+    .filter((tItem) => getStatusGroup(tItem.status) === activeTab)
+    .filter((tItem) => activeCategory === "all" || tItem.category === activeCategory)
     .filter(
-      (t) =>
-        t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        t.code.toLowerCase().includes(searchQuery.toLowerCase()),
+      (tItem) =>
+        tItem.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        tItem.code.toLowerCase().includes(searchQuery.toLowerCase()),
     );
 
   const emptyMessages: Record<TabType, { title: string; description: string }> =
     {
       open: {
-        title: "No Open Requests",
-        description: "You currently have no open requests.",
+        title: t("student.maintenanceRequests", "No Open Requests"),
+        description: t("common.systemNormal", "You currently have no open requests."),
       },
       in_progress: {
-        title: "No Requests In Progress",
-        description: "Your requests are not being processed at the moment.",
+        title: t("common.inProgress", "No Requests In Progress"),
+        description: t("common.systemNormal", "Your requests are not being processed at the moment."),
       },
       completed: {
-        title: "No Completed Requests",
-        description:
-          "Your resolved, rejected, or closed requests will appear here.",
+        title: t("common.completed", "No Completed Requests"),
+        description: t("common.systemNormal", "Your resolved, rejected, or closed requests will appear here."),
       },
     };
 
@@ -91,21 +91,22 @@ export function RequestsPageContent() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.24em] text-stone-500">
-            Student Services
+            {t("student.quickServices", "Student Services")}
           </p>
           <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#28231f] sm:text-5xl">
-            My Requests
+            {t("student.maintenanceRequests", "My Requests")}
           </h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-stone-600">
-            Track your maintenance, facility, and support tickets
+            {t("landing.heroSubtitle", "Track your maintenance, facility, and support tickets")}
           </p>
         </div>
         <button
+          type="button"
           onClick={() => setIsCreateModalOpen(true)}
           className="inline-flex h-11 items-center gap-2 rounded-full bg-[#2f2a24] px-5 text-sm font-medium text-white transition hover:bg-[#40382f] active:scale-[0.98]"
         >
           <Plus className="h-4 w-4" />
-          New Request
+          {t("student.reportIssue", "New Request")}
         </button>
       </div>
 
@@ -131,7 +132,7 @@ export function RequestsPageContent() {
 
           {loading ? (
             <div className="flex justify-center rounded-2xl border border-stone-200 bg-white p-12">
-              <p className="text-sm text-stone-400">Loading your requests...</p>
+              <p className="text-sm text-stone-400">{t("common.loading", "Loading your requests...")}</p>
             </div>
           ) : filteredTickets.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-stone-200 bg-white p-12 text-center">

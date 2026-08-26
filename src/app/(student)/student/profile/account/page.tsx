@@ -15,8 +15,10 @@ import { buildingService } from '@/services/buildingService';
 import type { Student, EmergencyContact as EmergencyContactType } from '../_components/types';
 import { Loader2, Home, CheckCircle2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export default function AccountPage() {
+  const { t, language } = useLanguage();
   const { profile, isLoading: profileLoading, refetch: refetchProfile } = useStudentProfile();
   const { user, isLoading: userLoading, updateUser, refetch: refetchUser } = useCurrentUser();
   const [currentRoomInfo, setCurrentRoomInfo] = useState<{ roomNumber: string; blockName: string; floorLevel: number } | null>(null);
@@ -35,7 +37,7 @@ export default function AccountPage() {
           const bNode = fNode?.parentId ? nodeMap.get(fNode.parentId) : undefined;
           setCurrentRoomInfo({
             roomNumber: rNode.name,
-            blockName: bNode?.name || 'Toa A',
+            blockName: bNode?.name || 'Block A',
             floorLevel: fNode ? parseInt(fNode.name.replace(/\D/g, '')) || 1 : 1,
           });
         }
@@ -51,7 +53,6 @@ export default function AccountPage() {
     loadRoomInfo();
   }, [loadRoomInfo]);
 
-  // Normalize gender from backend (MALE/FEMALE/OTHER) to component format (male/female/other)
   const normalizeGender = (g?: string): 'male' | 'female' | 'other' => {
     const lower = g?.toLowerCase();
     if (lower === 'male') return 'male';
@@ -59,7 +60,6 @@ export default function AccountPage() {
     return 'other';
   };
 
-  // Normalize dateOfBirth — backend returns LocalDateTime string, keep only YYYY-MM-DD
   const normalizeDob = (dob?: string): string => {
     if (!dob) return '';
     return dob.split('T')[0];
@@ -73,7 +73,7 @@ export default function AccountPage() {
     phoneNumber: user?.phoneNumber || '',
     gender: normalizeGender(user?.gender),
     dateOfBirth: normalizeDob(user?.dateOfBirth),
-    faculty: 'Khoa Cong nghe Thong tin',
+    faculty: profile?.major || 'Information Technology',
     major: profile?.major || '',
     academicYear: profile?.startYear
       ? `${Math.min(5, Math.max(1, new Date().getFullYear() - profile.startYear + 1))}`
@@ -83,7 +83,6 @@ export default function AccountPage() {
       `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.fullName || 'User')}&background=9d7443&color=fff&size=80`,
   };
 
-  // Emergency contact — only show if real data exists (not placeholder)
   const emergencyContactRaw = {
     name: (user as any)?.emergencyContactName || '',
     phoneNumber: (user as any)?.emergencyContactPhone || '',
@@ -110,11 +109,11 @@ export default function AccountPage() {
         dateOfBirth: formattedDob as any,
         email: user?.email ?? '',
       });
-      toast.success('Cập nhật thông tin cá nhân thành công!');
+      toast.success(t("common.save", "Personal profile updated successfully!"));
       await refetchUser();
     } catch (err: any) {
       console.error('Failed to update personal info:', err);
-      toast.error('Cập nhật thông tin cá nhân thất bại!');
+      toast.error(t("common.cancel", "Failed to update profile."));
     }
   };
 
@@ -126,31 +125,35 @@ export default function AccountPage() {
     loadRoomInfo();
   };
 
+  const roomPrefix = language === 'vi' ? 'Phòng' : 'Room';
+  const floorPrefix = language === 'vi' ? 'Tầng' : 'Floor';
+
   return (
     <div className="space-y-6 pb-24 lg:pb-4">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.24em] text-stone-500">
-            My Profile
+            {t("common.profile", "My Profile")}
           </p>
           <div className="flex items-center gap-3">
             <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#28241f] sm:text-5xl">
-              Account
+              {t("auth.loginTitle", "Account")}
             </h1>
             {isLoading && <Loader2 className="h-5 w-5 animate-spin text-stone-500 mt-2" />}
           </div>
           <p className="mt-3 max-w-2xl text-base leading-7 text-stone-600">
-            Manage your personal information, academic credentials, and residence assignment.
+            {t("auth.registerSubtitle", "Manage your personal information, academic credentials, and residence assignment.")}
           </p>
         </div>
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={handleRefresh}
             className="flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white/70 px-3.5 py-2 text-xs font-medium text-stone-700 hover:bg-white transition shadow-sm"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            Sync Profile
+            {t("common.loading", "Sync Profile")}
           </button>
           <ProfileTabs />
         </div>
@@ -167,14 +170,14 @@ export default function AccountPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                    Phong Dang Cu Tru
+                    {t("student.myRoom", "Active Room Placement")}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-200/80 px-2 py-0.5 text-xs font-semibold text-emerald-800">
-                    <CheckCircle2 className="h-3 w-3" /> Da Ky Hop Dong
+                    <CheckCircle2 className="h-3 w-3" /> {t("common.completed", "Contract Signed")}
                   </span>
                 </div>
                 <h3 className="text-xl font-bold text-stone-800 mt-0.5">
-                  Phong {currentRoomInfo.roomNumber} &bull; {currentRoomInfo.blockName} (Tang{' '}
+                  {roomPrefix} {currentRoomInfo.roomNumber} &bull; {currentRoomInfo.blockName} ({floorPrefix}{' '}
                   {currentRoomInfo.floorLevel})
                 </h3>
               </div>
@@ -192,8 +195,8 @@ export default function AccountPage() {
           <EmergencyContact contact={emergencyContact} />
         ) : (
           <div className="rounded-xl border-2 border-dashed border-stone-300/80 bg-white/60 p-5 text-center">
-            <p className="text-sm text-stone-500">Chưa có thông tin liên hệ khẩn cấp</p>
-            <p className="text-xs text-stone-400 mt-1">Liên hệ quản lý để cập nhật thông tin này</p>
+            <p className="text-sm text-stone-500">{t("student.emergencyContact", "No emergency contact listed")}</p>
+            <p className="text-xs text-stone-400 mt-1">{t("student.chatManager", "Contact management to register emergency contact")}</p>
           </div>
         )}
         <SecuritySettings user={user} />

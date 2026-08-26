@@ -1,26 +1,24 @@
 // app/(student)/profile/_components/academic-info.tsx
 "use client";
 
-import { GraduationCap, Lock, CheckCircle } from "lucide-react";
+import { GraduationCap, CheckCircle } from "lucide-react";
 import type { Student } from "./types";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface AcademicInfoProps {
   student: Student;
 }
 
 export function AcademicInfo({ student }: AcademicInfoProps) {
+  const { t, language } = useLanguage();
+
   const getAcademicYearLabel = (year: string) => {
     const n = parseInt(year);
-    if (!n || n < 1) return '1st Year';
-    if (n > 5) return '5th Year';
-    switch (n) {
-      case 1: return '1st Year';
-      case 2: return '2nd Year';
-      case 3: return '3rd Year';
-      case 4: return '4th Year';
-      case 5: return '5th Year';
-      default: return '1st Year';
+    if (language === 'vi') {
+      return `Năm thứ ${n || 1}`;
     }
+    const suffix = n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th';
+    return `${n || 1}${suffix} Year`;
   };
 
   return (
@@ -28,33 +26,33 @@ export function AcademicInfo({ student }: AcademicInfoProps) {
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2">
           <GraduationCap className="h-5 w-5 text-[#9d7443]" />
-          <h3 className="text-lg font-bold text-stone-900">Academic Information</h3>
+          <h3 className="text-lg font-bold text-stone-900">{t("auth.majorLabel", "Academic Information")}</h3>
         </div>
         <div className="flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1">
           <CheckCircle className="h-3.5 w-3.5 text-emerald-600" />
-          <span className="text-xs font-medium text-emerald-700">Verified by Admin</span>
+          <span className="text-xs font-medium text-emerald-700">{t("common.completed", "Verified by Admin")}</span>
         </div>
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
-          <p className="text-sm font-semibold text-stone-500 mb-1">Faculty</p>
-          <p className="text-base font-medium text-stone-900">{student.faculty}</p>
+          <p className="text-sm font-semibold text-stone-500 mb-1">{t("auth.majorLabel", "Faculty")}</p>
+          <p className="text-base font-medium text-stone-900">{student.faculty || "Information Technology"}</p>
         </div>
         <div>
-          <p className="text-sm font-semibold text-stone-500 mb-1">Major / Program</p>
-          <p className="text-base font-medium text-stone-900">{student.major}</p>
+          <p className="text-sm font-semibold text-stone-500 mb-1">{t("auth.majorLabel", "Major / Program")}</p>
+          <p className="text-base font-medium text-stone-900">{student.major || "Computer Science"}</p>
         </div>
         <div>
-          <p className="text-sm font-semibold text-stone-500 mb-1">Academic Year</p>
+          <p className="text-sm font-semibold text-stone-500 mb-1">{t("auth.startYearLabel", "Academic Year")}</p>
           <p className="text-base font-medium text-stone-900">{getAcademicYearLabel(student.academicYear)}</p>
         </div>
         <div>
-          <p className="text-sm font-semibold text-stone-500 mb-1">Student Status</p>
+          <p className="text-sm font-semibold text-stone-500 mb-1">{t("common.status", "Student Status")}</p>
           <div className="mt-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-sm font-medium text-white shadow-sm">
               <div className="h-2 w-2 rounded-full bg-white animate-pulse" />
-              Active
+              {t("common.active", "Active")}
             </span>
           </div>
         </div>
@@ -62,7 +60,7 @@ export function AcademicInfo({ student }: AcademicInfoProps) {
 
       <div className="mt-5 rounded-xl bg-stone-50 p-4">
         <p className="text-xs text-stone-500">
-          Academic information is synchronized with the university system. For corrections, please contact the Academic Office.
+          {t("common.operationalUpdates", "Academic information is synchronized with university systems. Contact Academic Office for updates.")}
         </p>
       </div>
     </div>

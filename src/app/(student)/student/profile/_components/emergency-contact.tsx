@@ -4,23 +4,15 @@
 import { useState, useRef, useEffect } from "react";
 import { Phone, Edit2, Save, X, ChevronDown, Check } from "lucide-react";
 import type { EmergencyContact as EmergencyContactType } from "./types";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface EmergencyContactProps {
   contact: EmergencyContactType;
   onUpdate?: (data: Partial<EmergencyContactType>) => void;
 }
 
-const relationshipOptions = [
-  { value: "Parent", label: "Parent" },
-  { value: "Mother", label: "Mother" },
-  { value: "Father", label: "Father" },
-  { value: "Guardian", label: "Guardian" },
-  { value: "Sibling", label: "Sibling" },
-  { value: "Relative", label: "Relative" },
-  { value: "Other", label: "Other" },
-];
-
 export function EmergencyContact({ contact, onUpdate }: EmergencyContactProps) {
+  const { t } = useLanguage();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     name: contact.name,
@@ -29,6 +21,16 @@ export function EmergencyContact({ contact, onUpdate }: EmergencyContactProps) {
   });
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const relationshipOptions = [
+    { value: "Parent", label: t("auth.friendInfoTitle", "Parent") },
+    { value: "Mother", label: t("auth.friendInfoTitle", "Mother") },
+    { value: "Father", label: t("auth.friendInfoTitle", "Father") },
+    { value: "Guardian", label: t("auth.friendInfoTitle", "Guardian") },
+    { value: "Sibling", label: t("auth.friendInfoTitle", "Sibling") },
+    { value: "Relative", label: t("auth.friendInfoTitle", "Relative") },
+    { value: "Other", label: t("common.all", "Other") },
+  ];
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -63,10 +65,11 @@ export function EmergencyContact({ contact, onUpdate }: EmergencyContactProps) {
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2">
           <Phone className="h-5 w-5 text-[#9d7443]" />
-          <h3 className="text-lg font-bold text-stone-900">Emergency Contact</h3>
+          <h3 className="text-lg font-bold text-stone-900">{t("student.emergencyContact", "Emergency Contact")}</h3>
         </div>
         {!isEditing ? (
           <button
+            type="button"
             onClick={() => setIsEditing(true)}
             className="rounded-full p-1.5 text-stone-400 transition hover:bg-stone-100"
           >
@@ -75,12 +78,14 @@ export function EmergencyContact({ contact, onUpdate }: EmergencyContactProps) {
         ) : (
           <div className="flex gap-2">
             <button
+              type="button"
               onClick={handleSave}
               className="rounded-full bg-emerald-600 p-1.5 text-white transition hover:bg-emerald-700"
             >
               <Save className="h-4 w-4" />
             </button>
             <button
+              type="button"
               onClick={handleCancel}
               className="rounded-full bg-stone-200 p-1.5 text-stone-600 transition hover:bg-stone-300"
             >
@@ -94,33 +99,33 @@ export function EmergencyContact({ contact, onUpdate }: EmergencyContactProps) {
         // View Mode
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <p className="text-sm font-semibold text-stone-500 mb-1">Full Name</p>
-            <p className="text-base font-medium text-stone-900">{contact.name}</p>
+            <p className="text-sm font-semibold text-stone-500 mb-1">{t("auth.fullNameLabel", "Full Name")}</p>
+            <p className="text-base font-medium text-stone-900">{contact.name || "---"}</p>
           </div>
           <div>
-            <p className="text-sm font-semibold text-stone-500 mb-1">Phone Number</p>
-            <p className="text-base text-stone-800">{contact.phoneNumber}</p>
+            <p className="text-sm font-semibold text-stone-500 mb-1">{t("auth.phoneLabel", "Phone Number")}</p>
+            <p className="text-base text-stone-800">{contact.phoneNumber || "---"}</p>
           </div>
           <div>
-            <p className="text-sm font-semibold text-stone-500 mb-1">Relationship</p>
-            <p className="text-base text-stone-800">{contact.relationship}</p>
+            <p className="text-sm font-semibold text-stone-500 mb-1">{t("auth.friendInfoTitle", "Relationship")}</p>
+            <p className="text-base text-stone-800">{contact.relationship || "---"}</p>
           </div>
         </div>
       ) : (
         // Edit Mode
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-sm font-semibold text-stone-700 mb-1.5">Full Name</label>
+            <label className="block text-sm font-semibold text-stone-700 mb-1.5">{t("auth.fullNameLabel", "Full Name")}</label>
             <input
               type="text"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               className="w-full rounded-xl border-2 border-stone-200 px-4 py-2.5 text-sm focus:border-[#9d7443] focus:outline-none transition"
-              placeholder="Parent/Guardian name"
+              placeholder={t("auth.friendFullName", "Parent/Guardian name")}
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-stone-700 mb-1.5">Phone Number</label>
+            <label className="block text-sm font-semibold text-stone-700 mb-1.5">{t("auth.phoneLabel", "Phone Number")}</label>
             <input
               type="tel"
               value={formData.phoneNumber}
@@ -130,7 +135,7 @@ export function EmergencyContact({ contact, onUpdate }: EmergencyContactProps) {
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-stone-700 mb-1.5">Relationship</label>
+            <label className="block text-sm font-semibold text-stone-700 mb-1.5">{t("auth.friendInfoTitle", "Relationship")}</label>
             <div className="relative" ref={dropdownRef}>
               <button
                 type="button"
@@ -138,7 +143,7 @@ export function EmergencyContact({ contact, onUpdate }: EmergencyContactProps) {
                 className="w-full rounded-xl border-2 border-stone-200 px-4 py-2.5 text-sm text-left flex items-center justify-between focus:border-[#9d7443] focus:outline-none transition bg-white"
               >
                 <span className={formData.relationship ? "text-stone-900" : "text-stone-400"}>
-                  {selectedRelationshipLabel || "Select relationship"}
+                  {selectedRelationshipLabel || t("common.selectLanguage", "Select relationship")}
                 </span>
                 <ChevronDown className={`h-4 w-4 text-stone-400 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`} />
               </button>

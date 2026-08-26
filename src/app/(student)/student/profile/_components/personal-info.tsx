@@ -4,19 +4,15 @@
 import { useState, useRef, useEffect } from "react";
 import { Edit2, Save, X, ChevronDown, Check } from "lucide-react";
 import type { Student } from "./types";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface PersonalInfoProps {
   student: Student;
   onUpdate?: (data: Partial<Student>) => void;
 }
 
-const genderOptions = [
-  { value: "male", label: "Male" },
-  { value: "female", label: "Female" },
-  { value: "other", label: "Other" },
-];
-
 export function PersonalInfo({ student, onUpdate }: PersonalInfoProps) {
+  const { t, language } = useLanguage();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     fullName: student.fullName,
@@ -26,6 +22,12 @@ export function PersonalInfo({ student, onUpdate }: PersonalInfoProps) {
   });
   const [isGenderDropdownOpen, setIsGenderDropdownOpen] = useState(false);
   const genderDropdownRef = useRef<HTMLDivElement>(null);
+
+  const genderOptions = [
+    { value: "male", label: t("auth.genderMale", "Male") },
+    { value: "female", label: t("auth.genderFemale", "Female") },
+    { value: "other", label: t("common.all", "Other") },
+  ];
 
   useEffect(() => {
     setFormData({
@@ -62,15 +64,16 @@ export function PersonalInfo({ student, onUpdate }: PersonalInfoProps) {
   };
 
   const formatDate = (dateStr: string) => {
+    if (!dateStr) return "---";
     const date = new Date(dateStr);
-    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    return date.toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   };
 
   const getGenderLabel = (gender: string) => {
     switch (gender) {
-      case 'male': return 'Male';
-      case 'female': return 'Female';
-      default: return 'Other';
+      case 'male': return t("auth.genderMale", "Male");
+      case 'female': return t("auth.genderFemale", "Female");
+      default: return t("common.all", "Other");
     }
   };
 
@@ -81,9 +84,10 @@ export function PersonalInfo({ student, onUpdate }: PersonalInfoProps) {
   return (
     <div className="rounded-xl border-2 border-stone-300/80 bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between mb-5">
-        <h3 className="text-lg font-bold text-stone-900">Personal Information</h3>
+        <h3 className="text-lg font-bold text-stone-900">{t("auth.basicInfo", "Personal Information")}</h3>
         {!isEditing ? (
           <button
+            type="button"
             onClick={() => setIsEditing(true)}
             className="rounded-full p-1.5 text-stone-400 transition hover:bg-stone-100"
           >
@@ -92,12 +96,14 @@ export function PersonalInfo({ student, onUpdate }: PersonalInfoProps) {
         ) : (
           <div className="flex gap-2">
             <button
+              type="button"
               onClick={handleSave}
               className="rounded-full bg-emerald-600 p-1.5 text-white transition hover:bg-emerald-700"
             >
               <Save className="h-4 w-4" />
             </button>
             <button
+              type="button"
               onClick={handleCancel}
               className="rounded-full bg-stone-200 p-1.5 text-stone-600 transition hover:bg-stone-300"
             >
@@ -111,27 +117,27 @@ export function PersonalInfo({ student, onUpdate }: PersonalInfoProps) {
         // View Mode
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <p className="text-sm font-semibold text-stone-500 mb-1">Full Name</p>
-            <p className="text-base font-medium text-stone-900">{student.fullName}</p>
+            <p className="text-sm font-semibold text-stone-500 mb-1">{t("auth.fullNameLabel", "Full Name")}</p>
+            <p className="text-base font-medium text-stone-900">{student.fullName || "---"}</p>
           </div>
           <div>
-            <p className="text-sm font-semibold text-stone-500 mb-1">Student ID</p>
-            <p className="text-base font-medium text-stone-900">{student.studentId}</p>
+            <p className="text-sm font-semibold text-stone-500 mb-1">{t("auth.studentIdLabel", "Student ID")}</p>
+            <p className="text-base font-medium text-stone-900">{student.studentId || "---"}</p>
           </div>
           <div>
-            <p className="text-sm font-semibold text-stone-500 mb-1">University Email</p>
-            <p className="text-base text-stone-800">{student.universityEmail}</p>
+            <p className="text-sm font-semibold text-stone-500 mb-1">{t("auth.emailLabel", "University Email")}</p>
+            <p className="text-base text-stone-800">{student.universityEmail || "---"}</p>
           </div>
           <div>
-            <p className="text-sm font-semibold text-stone-500 mb-1">Phone Number</p>
-            <p className="text-base text-stone-800">{student.phoneNumber}</p>
+            <p className="text-sm font-semibold text-stone-500 mb-1">{t("auth.phoneLabel", "Phone Number")}</p>
+            <p className="text-base text-stone-800">{student.phoneNumber || "---"}</p>
           </div>
           <div>
-            <p className="text-sm font-semibold text-stone-500 mb-1">Gender</p>
+            <p className="text-sm font-semibold text-stone-500 mb-1">{t("auth.genderLabel", "Gender")}</p>
             <p className="text-base text-stone-800">{getGenderLabel(student.gender)}</p>
           </div>
           <div>
-            <p className="text-sm font-semibold text-stone-500 mb-1">Date of Birth</p>
+            <p className="text-sm font-semibold text-stone-500 mb-1">{t("auth.dateOfBirthLabel", "Date of Birth")}</p>
             <p className="text-base text-stone-800">{formatDate(student.dateOfBirth)}</p>
           </div>
         </div>
@@ -139,7 +145,7 @@ export function PersonalInfo({ student, onUpdate }: PersonalInfoProps) {
         // Edit Mode
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-sm font-semibold text-stone-700 mb-1.5">Full Name</label>
+            <label className="block text-sm font-semibold text-stone-700 mb-1.5">{t("auth.fullNameLabel", "Full Name")}</label>
             <input
               type="text"
               value={formData.fullName}
@@ -148,7 +154,7 @@ export function PersonalInfo({ student, onUpdate }: PersonalInfoProps) {
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-stone-700 mb-1.5">Phone Number</label>
+            <label className="block text-sm font-semibold text-stone-700 mb-1.5">{t("auth.phoneLabel", "Phone Number")}</label>
             <input
               type="tel"
               value={formData.phoneNumber}
@@ -157,7 +163,7 @@ export function PersonalInfo({ student, onUpdate }: PersonalInfoProps) {
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-stone-700 mb-1.5">Gender</label>
+            <label className="block text-sm font-semibold text-stone-700 mb-1.5">{t("auth.genderLabel", "Gender")}</label>
             <div className="relative" ref={genderDropdownRef}>
               <button
                 type="button"
@@ -193,7 +199,7 @@ export function PersonalInfo({ student, onUpdate }: PersonalInfoProps) {
             </div>
           </div>
           <div>
-            <label className="block text-sm font-semibold text-stone-700 mb-1.5">Date of Birth</label>
+            <label className="block text-sm font-semibold text-stone-700 mb-1.5">{t("auth.dateOfBirthLabel", "Date of Birth")}</label>
             <input
               type="date"
               value={formData.dateOfBirth}
@@ -202,7 +208,7 @@ export function PersonalInfo({ student, onUpdate }: PersonalInfoProps) {
             />
           </div>
           <div className="sm:col-span-2">
-            <p className="text-xs text-stone-400">Note: Student ID and Email cannot be changed. Contact admin for assistance.</p>
+            <p className="text-xs text-stone-400">{t("common.operationalUpdates", "Note: Student ID and Email cannot be changed. Contact admin for assistance.")}</p>
           </div>
         </div>
       )}

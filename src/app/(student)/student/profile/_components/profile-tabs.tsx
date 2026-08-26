@@ -5,20 +5,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { User, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/i18n/LanguageContext";
 
-const tabs = [
-  { label: "Account", href: "/student/profile/account", icon: User },
-  { label: "Settings", href: "/student/profile/settings", icon: Settings },
+const rawTabs = [
+  { keyPath: "common.profile", defaultLabel: "Account", href: "/student/profile/account", icon: User },
+  { keyPath: "platform.settings", defaultLabel: "Settings", href: "/student/profile/settings", icon: Settings },
 ];
 
 export function ProfileTabs() {
   const pathname = usePathname();
+  const { t } = useLanguage();
 
   return (
     <nav className="flex gap-1 rounded-full border border-white/60 bg-white/34 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.78)] backdrop-blur-xl">
-      {tabs.map((tab) => {
+      {rawTabs.map((tab) => {
         const Icon = tab.icon;
         const active = pathname === tab.href;
+        const localizedLabel = t(tab.keyPath, tab.defaultLabel);
 
         return (
           <Link
@@ -32,7 +35,7 @@ export function ProfileTabs() {
             )}
           >
             <Icon className={cn("h-4 w-4", active ? "text-[#d6bd8a]" : "text-stone-500")} />
-            <span className="hidden sm:inline">{tab.label}</span>
+            <span className="hidden sm:inline">{localizedLabel}</span>
           </Link>
         );
       })}
