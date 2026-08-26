@@ -6,15 +6,12 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import {
   BarChart3,
-  Bell,
-  Building2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   MessageSquare,
   Settings,
   Users,
-  Zap,
   ClipboardList,
   Home,
   LogOut,
@@ -50,10 +47,10 @@ const rawMenuItems: MenuItem[] = [
     keyPath: "platform.residents",
     defaultLabel: "Residents", 
     submenu: [
-      { keyPath: "platform.residents", defaultLabel: "Students", href: "/platform/residents/students" },
-      { keyPath: "platform.allocateRoom", defaultLabel: "Assignments", href: "/platform/residents/assignments" },
-      { keyPath: "auth.loginTitle", defaultLabel: "Accounts", href: "/platform/residents/accounts" },
-      { keyPath: "student.contractInfo", defaultLabel: "Documents", href: "/platform/residents/documents" },
+      { keyPath: "platform.studentsList", defaultLabel: "Students", href: "/platform/residents/students" },
+      { keyPath: "platform.roomAssignments", defaultLabel: "Room Assignments", href: "/platform/residents/assignments" },
+      { keyPath: "platform.residentAccounts", defaultLabel: "Resident Accounts", href: "/platform/residents/accounts" },
+      { keyPath: "platform.residentDocuments", defaultLabel: "Resident Documents", href: "/platform/residents/documents" },
     ]
   },
   { 
@@ -61,10 +58,10 @@ const rawMenuItems: MenuItem[] = [
     keyPath: "platform.operations",
     defaultLabel: "Operations", 
     submenu: [
-      { keyPath: "platform.roomManagement", defaultLabel: "Building Map", href: "/platform/operations/rooms" },
-      { keyPath: "platform.maintenance", defaultLabel: "Service Tickets", href: "/platform/operations/tickets" },
-      { keyPath: "student.reportIssue", defaultLabel: "Room Transfers", href: "/platform/operations/transfers" },
-      { keyPath: "student.paymentHistory", defaultLabel: "Invoices & Billing", href: "/platform/operations/invoices" },
+      { keyPath: "platform.buildingMap", defaultLabel: "Building Map & Rooms", href: "/platform/operations/rooms" },
+      { keyPath: "platform.serviceTickets", defaultLabel: "Service Tickets", href: "/platform/operations/tickets" },
+      { keyPath: "platform.roomTransfers", defaultLabel: "Room Transfers", href: "/platform/operations/transfers" },
+      { keyPath: "platform.invoicesBilling", defaultLabel: "Invoices & Billing", href: "/platform/operations/invoices" },
     ]
   },
   { 
@@ -72,7 +69,7 @@ const rawMenuItems: MenuItem[] = [
     keyPath: "platform.communication",
     defaultLabel: "Communication", 
     submenu: [
-      { keyPath: "platform.communication", defaultLabel: "Notifications & News", href: "/platform/communication/notifications" },
+      { keyPath: "platform.announcementsNews", defaultLabel: "Notifications & News", href: "/platform/communication/notifications" },
     ]
   },
   { 
@@ -80,7 +77,7 @@ const rawMenuItems: MenuItem[] = [
     keyPath: "platform.analytics",
     defaultLabel: "Analytics", 
     submenu: [
-      { keyPath: "platform.analytics", defaultLabel: "Insights", href: "/platform/analytics/insights" },
+      { keyPath: "platform.operationalInsights", defaultLabel: "Operational Insights", href: "/platform/analytics/insights" },
     ]
   },
   { 
@@ -88,10 +85,10 @@ const rawMenuItems: MenuItem[] = [
     keyPath: "platform.settings",
     defaultLabel: "Settings", 
     submenu: [
-      { keyPath: "platform.buildingOverview", defaultLabel: "Residence Structure", href: "/platform/settings/structure" },
-      { keyPath: "platform.settings", defaultLabel: "Roles & Permissions", href: "/platform/settings/roles" },
-      { keyPath: "platform.recentActivity", defaultLabel: "System Events", href: "/platform/settings/activity-logs" },
-      { keyPath: "landing.aiAssisted", defaultLabel: "AI Assistant", href: "/platform/settings/ai-assistant" },
+      { keyPath: "platform.residenceStructure", defaultLabel: "Residence Structure", href: "/platform/settings/structure" },
+      { keyPath: "platform.rolesPermissions", defaultLabel: "Roles & Permissions", href: "/platform/settings/roles" },
+      { keyPath: "platform.activityLogs", defaultLabel: "Activity Logs", href: "/platform/settings/activity-logs" },
+      { keyPath: "platform.aiAssistant", defaultLabel: "AI Assistant", href: "/platform/settings/ai-assistant" },
     ]
   },
 ];
@@ -105,7 +102,6 @@ interface SidebarProps {
 
 export function Sidebar({ onClose, collapsed: propCollapsed, onToggle, isMobile }: SidebarProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const { logout } = useAuth();
   const { t } = useLanguage();
   const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({

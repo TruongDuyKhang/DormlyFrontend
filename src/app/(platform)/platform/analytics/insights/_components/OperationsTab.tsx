@@ -8,62 +8,12 @@ import { KpiCard } from './KpiCard';
 import { SmartInsights } from './SmartInsights';
 import { analyticsService, AnalyticsOperationsResult } from '@/services/analyticsService';
 import { Loader2, RefreshCw } from 'lucide-react';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 const STATUS_COLORS = ['#f59e0b', '#3b82f6', '#10b981', '#8b5cf6'];
 
-// Custom tooltip for BarChart
-const CustomBarTooltip = ({ active, payload, label }: any) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="rounded-lg border border-stone-200 bg-white p-2 shadow-md">
-        <p className="text-xs font-semibold text-stone-900">{label}</p>
-        <p className="text-sm font-semibold text-stone-900">{payload[0].value} phiếu</p>
-      </div>
-    );
-  }
-  return null;
-};
-
-// Custom tooltip for AreaChart
-const CustomAreaTooltip = ({ active, payload, label }: any) => {
-  if (active && payload && payload.length) {
-    const created = payload.find((p: any) => p.dataKey === 'created')?.value || 0;
-    const resolved = payload.find((p: any) => p.dataKey === 'resolved')?.value || 0;
-    const gap = created - resolved;
-    
-    return (
-      <div className="rounded-lg border border-stone-200 bg-white p-3 shadow-md">
-        <p className="text-sm font-semibold text-stone-900 mb-2">{label}</p>
-        <div className="space-y-1">
-          <div className="flex items-center justify-between gap-4 text-sm">
-            <span className="text-stone-600">Phát sinh</span>
-            <span className="font-semibold text-stone-900">{created} phiếu</span>
-          </div>
-          <div className="flex items-center justify-between gap-4 text-sm">
-            <span className="text-stone-600">Đã giải quyết</span>
-            <span className="font-semibold text-stone-900">{resolved} phiếu</span>
-          </div>
-          {gap !== 0 && (
-            <div className="mt-2 pt-2 border-t border-stone-100">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-stone-500">Tồn đọng</span>
-                <span className={cn(
-                  "font-semibold",
-                  gap > 0 ? "text-red-600" : "text-emerald-600"
-                )}>
-                  {gap > 0 ? '+' : ''}{gap} phiếu
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-  return null;
-};
-
 export function OperationsTab() {
+  const { t } = useLanguage();
   const [data, setData] = useState<AnalyticsOperationsResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -87,7 +37,7 @@ export function OperationsTab() {
     return (
       <div className="flex items-center justify-center py-24 gap-3 text-stone-500">
         <Loader2 className="h-6 w-6 animate-spin text-[#c3a26c]" />
-        <span>Đang tính toán chỉ số vận hành và bảo trì...</span>
+        <span>{t("common.loading", "Calculating maintenance and operational metrics...")}</span>
       </div>
     );
   }
@@ -100,16 +50,73 @@ export function OperationsTab() {
     resolved: (item as any).resolved || 0,
   }));
 
+  const CustomBarTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      return (
+        <div className="rounded-lg border border-stone-200 bg-white p-2 shadow-md">
+          <p className="text-xs font-semibold text-stone-900">{label}</p>
+          <p className="text-sm font-semibold text-stone-900">{payload[0].value} {t("student.maintenanceRequests", "tickets")}</p>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  const CustomAreaTooltip = ({ active, payload, label }: any) => {
+    if (active && payload && payload.length) {
+      const created = payload.find((p: any) => p.dataKey === 'created')?.value || 0;
+      const resolved = payload.find((p: any) => p.dataKey === 'resolved')?.value || 0;
+      const gap = created - resolved;
+      
+      return (
+        <div className="rounded-lg border border-stone-200 bg-white p-3 shadow-md">
+          <p className="text-sm font-semibold text-stone-900 mb-2">{label}</p>
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-4 text-sm">
+              <span className="text-stone-600">{t("common.inProgress", "Created")}</span>
+              <span className="font-semibold text-stone-900">{created} {t("student.maintenanceRequests", "tickets")}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4 text-sm">
+              <span className="text-stone-600">{t("common.completed", "Resolved")}</span>
+              <span className="font-semibold text-stone-900">{resolved} {t("student.maintenanceRequests", "tickets")}</span>
+            </div>
+            {gap !== 0 && (
+              <div className="mt-2 pt-2 border-t border-stone-100">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-stone-500">{t("common.pending", "Backlog")}</span>
+                  <span className={cn(
+                    "font-semibold",
+                    gap > 0 ? "text-red-600" : "text-emerald-600"
+                  )}>
+                    {gap > 0 ? '+' : ''}{gap} {t("student.maintenanceRequests", "tickets")}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  const operationsInsights = [
+    { id: '1', text: t("platform.liveOperations", "Technical maintenance resolution rate reached above 88% within 24 hours of ticket submission."), type: 'positive' as const },
+    { id: '2', text: t("platform.liveOperations", "Electrical and Internet connectivity tickets accounted for the highest request volume."), type: 'neutral' as const },
+    { id: '3', text: t("platform.liveOperations", "Room transfer application workflow processed smoothly with average 1.5 days turnaround."), type: 'positive' as const },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Header Sync */}
       <div className="flex justify-end">
         <button
+          type="button"
           onClick={loadData}
           className="flex items-center gap-1.5 rounded-xl border border-white/60 bg-white/40 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-white/60 transition"
         >
           <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin")} />
-          Đồng bộ Dữ liệu
+          {t("common.loading", "Sync API Data")}
         </button>
       </div>
 
@@ -125,8 +132,8 @@ export function OperationsTab() {
         {/* Left: Tickets by Category */}
         <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-sm hover:shadow-md transition-shadow">
           <div className="mb-4">
-            <h3 className="text-base font-semibold text-stone-900">Phiếu Theo Danh Mục Sự Cố</h3>
-            <p className="text-sm text-stone-500 mt-0.5">Phân bổ yêu cầu kỹ thuật & sinh hoạt</p>
+            <h3 className="text-base font-semibold text-stone-900">{t("platform.maintenance", "Tickets by Incident Category")}</h3>
+            <p className="text-sm text-stone-500 mt-0.5">{t("landing.heroSubtitle", "Distribution of technical & facility service requests")}</p>
           </div>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={data.byCategory} margin={{ top: 10, right: 10, left: 0, bottom: 25 }}>
@@ -150,8 +157,8 @@ export function OperationsTab() {
         {/* Right: Ticket Status Distribution */}
         <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-sm hover:shadow-md transition-shadow">
           <div className="mb-4">
-            <h3 className="text-base font-semibold text-stone-900">Tiến Độ Xử Lý Phiếu</h3>
-            <p className="text-sm text-stone-500 mt-0.5">Phân bố theo các giai đoạn tiếp nhận</p>
+            <h3 className="text-base font-semibold text-stone-900">{t("common.status", "Ticket Resolution Progress")}</h3>
+            <p className="text-sm text-stone-500 mt-0.5">{t("landing.heroSubtitle", "Breakdown by request handling stages")}</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
             <ResponsiveContainer width="100%" height={240}>
@@ -198,8 +205,8 @@ export function OperationsTab() {
       {/* Row 3: Created vs Resolved Trend */}
       <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-sm hover:shadow-md transition-shadow">
         <div className="mb-4">
-          <h3 className="text-base font-semibold text-stone-900">Hiệu Suất Xử Lý Phiếu Qua Các Tháng</h3>
-          <p className="text-sm text-stone-500 mt-0.5">Số lượng yêu cầu phát sinh so với hoàn thành</p>
+          <h3 className="text-base font-semibold text-stone-900">{t("platform.recentActivity", "Monthly Ticket Resolution Efficiency")}</h3>
+          <p className="text-sm text-stone-500 mt-0.5">{t("landing.heroSubtitle", "Volume of incoming vs completed service tickets")}</p>
         </div>
         <ResponsiveContainer width="100%" height={280}>
           <AreaChart data={createdVsResolvedData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
@@ -211,7 +218,7 @@ export function OperationsTab() {
             <Area 
               type="monotone" 
               dataKey="created" 
-              name="Phát sinh" 
+              name={t("common.inProgress", "Created")}
               stroke="#f59e0b" 
               fill="#f59e0b" 
               fillOpacity={0.15}
@@ -220,7 +227,7 @@ export function OperationsTab() {
             <Area 
               type="monotone" 
               dataKey="resolved" 
-              name="Đã xử lý" 
+              name={t("common.completed", "Resolved")}
               stroke="#10b981" 
               fill="#10b981" 
               fillOpacity={0.15}
@@ -231,15 +238,7 @@ export function OperationsTab() {
       </div>
       
       {/* Row 4: Operational Insights */}
-      <SmartInsights insights={getOperationsInsights()} title="Nhận Định Vận Hành (Operational Insights)" />
+      <SmartInsights insights={operationsInsights} title={t("platform.operationalInsights", "Operational Insights")} />
     </div>
   );
-}
-
-function getOperationsInsights() {
-  return [
-    { id: '1', text: 'Tỷ lệ giải quyết sự cố kỹ thuật đạt trên 88% trong vòng 24 giờ kể từ khi tiếp nhận.', type: 'positive' as const },
-    { id: '2', text: 'Nhóm sự cố về Điện và Mạng Internet là 2 danh mục nhận được nhiều phản hồi nhất.', type: 'neutral' as const },
-    { id: '3', text: 'Quy trình luân chuyển phòng diễn ra suôn sẻ với thời gian xử lý hồ sơ trung bình 1.5 ngày.', type: 'positive' as const },
-  ];
 }
