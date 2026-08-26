@@ -23,26 +23,41 @@ export function QuickActions({ actions }: QuickActionsProps) {
 
       {/* Action items */}
       <div className="p-2">
-        {actions.map((action, i) => (
-          <a
-            key={action.href}
-            href={action.href}
-            className={cn(
-              "group flex items-center justify-between rounded-xl px-4 py-3 transition-all duration-200 hover:bg-white/50",
-              i < actions.length - 1 && "mb-1"
-            )}
-          >
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <p className="text-base font-bold text-stone-800 group-hover:text-stone-900 transition leading-none">
-                  {action.label}
-                </p>
-                {action.badgeUrgent && (
-                  <span className="flex h-2 w-2 rounded-full bg-red-500 animate-pulse" />
-                )}
+        {actions.map((action, i) => {
+          let labelStr = action.label;
+          let descStr = action.desc;
+
+          if (action.href.includes('complaints')) {
+            labelStr = t('platform.complaints', 'Complaints');
+            descStr = t('platform.complaintsDesc', 'Review & resolve student complaints');
+          } else if (action.href.includes('tickets')) {
+            labelStr = t('platform.serviceTickets', 'Maintenance tickets');
+            descStr = t('platform.maintenanceDesc', 'Repair requests & facility issues');
+          } else if (action.href.includes('insights')) {
+            labelStr = t('platform.operationalInsights', 'Insights');
+            descStr = t('platform.insightsDesc', 'Analytics, trends & reports');
+          }
+
+          return (
+            <a
+              key={action.href}
+              href={action.href}
+              className={cn(
+                "group flex items-center justify-between rounded-xl px-4 py-3 transition-all duration-200 hover:bg-white/50",
+                i < actions.length - 1 && "mb-1"
+              )}
+            >
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="text-base font-bold text-stone-800 group-hover:text-stone-900 transition leading-none">
+                    {labelStr}
+                  </p>
+                  {action.badgeUrgent && (
+                    <span className="flex h-2 w-2 rounded-full bg-red-500 animate-pulse" />
+                  )}
+                </div>
+                <p className="text-sm font-medium text-stone-500 truncate mt-1 leading-none">{descStr}</p>
               </div>
-              <p className="text-sm font-medium text-stone-500 truncate mt-1 leading-none">{action.desc}</p>
-            </div>
 
             {action.badge != null && action.badge > 0 && (
               <span className={cn(
@@ -59,7 +74,8 @@ export function QuickActions({ actions }: QuickActionsProps) {
             )}
             <ChevronRight className="h-4 w-4 text-stone-400 group-hover:text-stone-600 transition shrink-0 ml-2" />
           </a>
-        ))}
+        );
+      })}
       </div>
     </div>
   );

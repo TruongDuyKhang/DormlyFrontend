@@ -25,10 +25,12 @@ import { rbacService } from '@/services/rbacService';
 import { userService } from '@/services/userService';
 import type { RoleResponseDto, PermissionResponseDto, UserResponseDto } from '@/types/models';
 import { toast } from 'sonner';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 type TabType = 'user-roles' | 'roles' | 'permissions';
 
 export default function RolesPermissionsPage() {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<TabType>('user-roles');
   const [users, setUsers] = useState<UserResponseDto[]>([]);
   const [roles, setRoles] = useState<RoleResponseDto[]>([]);
@@ -207,7 +209,7 @@ export default function RolesPermissionsPage() {
               Roles & Permissions
             </h1>
             <p className="mt-2 text-sm text-stone-600">
-              Phân quyền người dùng, quản lý vai trò hệ thống và các đặc quyền truy cập.
+              {t("platform.rolesSub", "User permission control, system role management, and access privileges.")}
             </p>
           </div>
 
@@ -272,7 +274,7 @@ export default function RolesPermissionsPage() {
             className={cn(
               'flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition',
               activeTab === 'permissions'
-                ? 'bg-white/60 text-stone-900 shadow-sm'
+                ? 'bg-[#white]/60 text-stone-900 shadow-sm'
                 : 'text-stone-500 hover:text-stone-800'
             )}
           >
@@ -295,14 +297,14 @@ export default function RolesPermissionsPage() {
                 <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
                 <input
                   type="text"
-                  placeholder="Tìm kiếm người dùng theo tên, email, vai trò..."
+                  placeholder={t("platform.searchUserPlaceholder", "Search users by name, email, role...")}
                   value={userSearchQuery}
                   onChange={(e) => setUserSearchQuery(e.target.value)}
                   className="w-full rounded-xl border border-white/60 bg-white/40 pl-9 pr-4 py-2 text-sm focus:border-[#c3a26c] focus:outline-none backdrop-blur-sm"
                 />
               </div>
               <p className="text-xs text-stone-500">
-                Hiển thị {filteredUsers.length} trên tổng số {users.length} tài khoản
+                {t("platform.search", `Showing ${filteredUsers.length} of ${users.length} accounts`)}
               </p>
             </div>
 
@@ -375,7 +377,7 @@ export default function RolesPermissionsPage() {
                         className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white/70 px-3.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-white transition shadow-xs"
                       >
                         <UserCog className="h-3.5 w-3.5 text-[#c3a26c]" />
-                        Phân vai trò
+                        {t("platform.assignRole", "Assign Role")}
                       </button>
                     </div>
                   </div>
@@ -497,7 +499,7 @@ export default function RolesPermissionsPage() {
           <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <div>
-                <h3 className="font-bold text-lg text-stone-800">Phân Vai Trò Người Dùng</h3>
+                <h3 className="font-bold text-lg text-stone-800">{t("platform.assignUserRoles", "Assign User Roles")}</h3>
                 <p className="text-xs text-stone-500">{editingUser.fullName} ({editingUser.email})</p>
               </div>
               <button onClick={() => setIsUserModalOpen(false)} className="rounded-full p-2 text-stone-400 hover:bg-stone-100">
@@ -507,7 +509,7 @@ export default function RolesPermissionsPage() {
 
             <form onSubmit={handleSaveUserRoles} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-stone-600 mb-2">Chọn Vai Trò (Roles)</label>
+                <label className="block text-xs font-semibold text-stone-600 mb-2">{t("platform.selectRoles", "Select Roles")}</label>
                 <div className="space-y-2 max-h-60 overflow-y-auto p-3 border rounded-xl bg-stone-50">
                   {availableRoleNames.map((rName) => {
                     const isChecked = userRoleSelection.includes(rName);
@@ -544,7 +546,7 @@ export default function RolesPermissionsPage() {
                   onClick={() => setIsUserModalOpen(false)}
                   className="rounded-xl border px-4 py-2 text-sm text-stone-600 hover:bg-stone-100"
                 >
-                  Hủy
+                  {t("common.cancel", "Cancel")}
                 </button>
                 <button
                   type="submit"
@@ -556,7 +558,7 @@ export default function RolesPermissionsPage() {
                   ) : (
                     <Save className="h-4 w-4" />
                   )}
-                  Lưu Vai Trò
+                  {t("platform.saveRoles", "Save Roles")}
                 </button>
               </div>
             </form>

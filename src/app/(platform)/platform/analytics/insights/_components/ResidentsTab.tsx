@@ -9,14 +9,15 @@ import { KpiCard } from './KpiCard';
 import { SmartInsights } from './SmartInsights';
 import { analyticsService, AnalyticsResidentsResult } from '@/services/analyticsService';
 import Link from 'next/link';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 // Custom tooltip
-const CustomTooltip = ({ active, payload, label }: any) => {
+const CustomTooltip = ({ active, payload, label, t }: any) => {
   if (active && payload && payload.length) {
     return (
       <div className="rounded-lg border border-stone-200 bg-white p-2 shadow-md">
         <p className="text-xs font-semibold text-stone-900">{label}</p>
-        <p className="text-sm font-semibold text-stone-900">{payload[0].value} sinh viên</p>
+        <p className="text-sm font-semibold text-stone-900">{payload[0].value} {t("platform.activeResidents", "residents")}</p>
       </div>
     );
   }
@@ -24,6 +25,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 export function ResidentsTab() {
+  const { t } = useLanguage();
   const [data, setData] = useState<AnalyticsResidentsResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -47,7 +49,7 @@ export function ResidentsTab() {
     return (
       <div className="flex items-center justify-center py-24 gap-3 text-stone-500">
         <Loader2 className="h-6 w-6 animate-spin text-[#c3a26c]" />
-        <span>Đang tải số liệu thống kê sinh viên cư trú...</span>
+        <span>{t("platform.loadingResidents", "Loading resident student analytics...")}</span>
       </div>
     );
   }
@@ -63,7 +65,7 @@ export function ResidentsTab() {
           className="flex items-center gap-1.5 rounded-xl border border-white/60 bg-white/40 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-white/60 transition"
         >
           <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin")} />
-          Làm mới số liệu
+          {t("platform.refreshData", "Refresh Data")}
         </button>
       </div>
 
@@ -78,9 +80,9 @@ export function ResidentsTab() {
       <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-sm">
         <div className="flex items-center gap-2 mb-4">
           <Building2 className="h-5 w-5 text-stone-500" />
-          <h3 className="text-base font-semibold text-stone-900">Sinh Viên Phân Bổ Theo Tòa Nhà (By Block)</h3>
+          <h3 className="text-base font-semibold text-stone-900">{t("platform.byBlock", "Students Distribution by Building Block")}</h3>
           <span className="text-sm text-stone-400 ml-auto">
-            Tổng cộng: {totalStudents} sinh viên
+            {t("common.total", "Total")}: {totalStudents} {t("platform.activeResidents", "students")}
           </span>
         </div>
         <ResponsiveContainer width="100%" height={280}>
@@ -88,7 +90,7 @@ export function ResidentsTab() {
             <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
             <XAxis dataKey="block" tick={{ fontSize: 12, fill: '#78716c' }} axisLine={false} tickLine={false} />
             <YAxis tick={{ fontSize: 12, fill: '#78716c' }} axisLine={false} tickLine={false} />
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip content={<CustomTooltip t={t} />} />
             <Bar dataKey="students" fill="#c3a26c" radius={[6, 6, 0, 0]} barSize={48} />
           </BarChart>
         </ResponsiveContainer>
@@ -98,14 +100,14 @@ export function ResidentsTab() {
       <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-sm">
         <div className="flex items-center gap-2 mb-4">
           <GraduationCap className="h-5 w-5 text-stone-500" />
-          <h3 className="text-base font-semibold text-stone-900">Phân Bổ Theo Ngành Học & Khoa (By Faculty)</h3>
+          <h3 className="text-base font-semibold text-stone-900">{t("platform.byFaculty", "Distribution by Major & Faculty")}</h3>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
           {data.byFaculty.map((item) => (
             <div key={item.faculty} className="rounded-xl bg-stone-50 p-3.5 border border-stone-100 flex items-center justify-between">
               <div>
                 <p className="text-sm font-semibold text-stone-800">{item.faculty}</p>
-                <p className="text-xs text-stone-500 mt-0.5">Sinh viên chính quy</p>
+                <p className="text-xs text-stone-500 mt-0.5">{t("platform.regularStudent", "Full-time Student")}</p>
               </div>
               <span className="text-base font-bold text-[#8f6d38] bg-[#c3a26c]/15 px-2.5 py-1 rounded-lg">
                 {item.students}
@@ -120,13 +122,13 @@ export function ResidentsTab() {
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Clock className="h-5 w-5 text-amber-500" />
-            <h3 className="text-base font-semibold text-stone-900">Trạng Thái Hồ Sơ & Lưu Trú</h3>
+            <h3 className="text-base font-semibold text-stone-900">{t("platform.profileAndStatus", "Profile Status & Residence")}</h3>
           </div>
           <Link
             href="/platform/residents/accounts"
             className="text-xs font-semibold text-[#8f6d38] hover:underline"
           >
-            Quản lý tài khoản →
+            {t("platform.manageAccounts", "Manage accounts")} →
           </Link>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -140,15 +142,15 @@ export function ResidentsTab() {
       </div>
       
       {/* Row 5: Resident Insights */}
-      <SmartInsights insights={getResidentInsights()} title="Phân Tích Cư Dân (Resident Insights)" />
+      <SmartInsights insights={getResidentInsights()} title={t("platform.residentAnalytics", "Resident Insights")} />
     </div>
   );
 }
 
 function getResidentInsights() {
   return [
-    { id: '1', text: 'Tỷ lệ sinh viên thuộc các khối ngành Kỹ thuật và Công nghệ chiếm tỷ trọng cao nhất.', type: 'positive' as const },
-    { id: '2', text: 'Mật độ phân bổ phòng theo tòa nhà đạt trạng thái cân bằng giữa các khu vực.', type: 'positive' as const },
-    { id: '3', text: 'Tỷ lệ hồ sơ sinh viên hoàn tất xác minh đạt 98% qua hệ thống căn cước công dân.', type: 'neutral' as const },
+    { id: '1', text: 'Engineering and Technology majors account for the highest proportion of residents.', type: 'positive' as const },
+    { id: '2', text: 'Building room occupancy density maintains an optimal balance across all wings.', type: 'positive' as const },
+    { id: '3', text: 'Resident identity verification completion rate stands at 98% via official identity cards.', type: 'neutral' as const },
   ];
 }

@@ -23,8 +23,10 @@ import { roomAssignmentService } from '@/services/roomAssignmentService';
 import { buildingService } from '@/services/buildingService';
 import type { InvoiceResponseDto, UserResponseDto, RoomAssignmentResponseDto, BuildingNodeResponseDto } from '@/types/models';
 import { toast } from 'sonner';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export default function AdminInvoicesPage() {
+  const { t } = useLanguage();
   const [invoices, setInvoices] = useState<InvoiceResponseDto[]>([]);
   const [users, setUsers] = useState<UserResponseDto[]>([]);
   const [assignments, setAssignments] = useState<RoomAssignmentResponseDto[]>([]);
@@ -307,7 +309,7 @@ export default function AdminInvoicesPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="font-bold text-lg text-stone-800">Tạo Hóa Đơn Mới</h3>
+              <h3 className="font-bold text-lg text-stone-800">{t("platform.createInvoiceTitle", "Create New Invoice")}</h3>
               <button onClick={() => setIsCreateModalOpen(false)} className="rounded-full p-2 text-stone-400 hover:bg-stone-100">
                 <X className="h-4 w-4" />
               </button>
@@ -316,7 +318,7 @@ export default function AdminInvoicesPage() {
             <form onSubmit={handleCreateInvoice} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-stone-600 mb-1">
-                  Chọn Phòng Cư Trú (Room) / Sinh viên <span className="text-rose-500">*</span>
+                  {t("platform.selectRoomResident", "Select Resident / Room")} <span className="text-rose-500">*</span>
                 </label>
                 {assignments.length > 0 ? (
                   <select
@@ -333,35 +335,35 @@ export default function AdminInvoicesPage() {
 
                       return (
                         <option key={asg.id} value={asg.id}>
-                          Phòng {rNode?.name || 'Ký túc xá'}{locationStr} &bull; Cư dân: {u?.fullName || 'Sinh viên'} ({u?.email || ''})
+                          Room {rNode?.name || 'Dorm'}{locationStr} &bull; Resident: {u?.fullName || 'Student'} ({u?.email || ''})
                         </option>
                       );
                     })}
                   </select>
                 ) : (
                   <p className="text-xs text-amber-600 font-medium p-2 bg-amber-50 rounded-xl border border-amber-200">
-                    Chưa có sinh viên nào có hợp đồng cư trú active để tạo hóa đơn.
+                    No active student contracts found to issue invoices.
                   </p>
                 )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-stone-600 mb-1">Loại Thu Phí (Fee Category)</label>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1">{t("platform.feeCategory", "Fee Category")}</label>
                   <select
                     value={invoiceForm.feeCategory}
                     onChange={(e) => setInvoiceForm({ ...invoiceForm, feeCategory: e.target.value })}
                     className="w-full rounded-xl border border-stone-300 p-2.5 text-sm focus:border-[#c3a26c] focus:outline-none"
                   >
-                    <option value="ROOM_RENT">Tiền Phòng (ROOM_RENT)</option>
-                    <option value="ELECTRICITY">Tiền Điện (ELECTRICITY)</option>
-                    <option value="WATER">Tiền Nước (WATER)</option>
-                    <option value="SERVICE">Phí Dịch Vụ (SERVICE)</option>
-                    <option value="OTHER">Chi Phí Khác (OTHER)</option>
+                    <option value="ROOM_RENT">Room Rent (ROOM_RENT)</option>
+                    <option value="ELECTRICITY">Electricity (ELECTRICITY)</option>
+                    <option value="WATER">Water (WATER)</option>
+                    <option value="SERVICE">Service Fee (SERVICE)</option>
+                    <option value="OTHER">Other (OTHER)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-stone-600 mb-1">Tháng Thanh Toán</label>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1">{t("platform.paymentMonth", "Billing Month")}</label>
                   <input
                     type="month"
                     required
@@ -373,7 +375,7 @@ export default function AdminInvoicesPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-stone-600 mb-1">Số Tiền Hóa Đơn (VND)</label>
+                <label className="block text-xs font-semibold text-stone-600 mb-1">{t("platform.invoiceAmount", "Invoice Amount (VND)")}</label>
                 <input
                   type="number"
                   required
@@ -386,12 +388,12 @@ export default function AdminInvoicesPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-stone-600 mb-1">Ghi Chú Hóa Đơn</label>
+                <label className="block text-xs font-semibold text-stone-600 mb-1">{t("platform.invoiceNotes", "Invoice Notes")}</label>
                 <textarea
                   rows={2}
                   value={invoiceForm.notes}
                   onChange={(e) => setInvoiceForm({ ...invoiceForm, notes: e.target.value })}
-                  placeholder="Nhập chi tiết ghi chú thu phí..."
+                  placeholder="Enter invoice details..."
                   className="w-full rounded-xl border border-stone-300 p-2.5 text-sm focus:border-[#c3a26c] focus:outline-none"
                 />
               </div>
@@ -403,7 +405,7 @@ export default function AdminInvoicesPage() {
                   disabled={isSubmitting}
                   className="rounded-xl border px-4 py-2 text-sm text-stone-600 hover:bg-stone-100"
                 >
-                  Hủy Bỏ
+                  {t("common.cancel", "Cancel")}
                 </button>
                 <button
                   type="submit"
@@ -411,7 +413,7 @@ export default function AdminInvoicesPage() {
                   className="flex items-center gap-1.5 rounded-xl bg-[#c3a26c] px-5 py-2 text-sm font-semibold text-white hover:bg-[#b08f5a] disabled:opacity-50 transition"
                 >
                   {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  Phát Hành Hóa Đơn
+                  {t("platform.issueInvoice", "Issue Invoice")}
                 </button>
               </div>
             </form>
