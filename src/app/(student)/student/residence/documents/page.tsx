@@ -80,7 +80,7 @@ export default function StudentDocumentsPage() {
             {t("student.contractInfo", "Residence Documents")}
           </h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-stone-600">
-            {t("auth.uploadDocuments", "Keep required residence files visible, verified, and easy to update.")}
+            {t("student.docSubtitle", "Keep required residence files visible, verified, and easy to update.")}
           </p>
         </div>
         <ResidenceTabs />
@@ -95,7 +95,7 @@ export default function StudentDocumentsPage() {
                 {t("student.contractInfo", "Uploaded Documents")}
               </div>
               <h2 className="mt-5 text-3xl font-semibold tracking-tight text-stone-900">
-                {t("auth.uploadDocuments", "Required Files")}
+                {t("student.requiredFiles", "Required Files")}
               </h2>
             </div>
           </div>
@@ -225,7 +225,7 @@ export default function StudentDocumentsPage() {
             <div className="mt-4 space-y-3">
               <div className="rounded-[1.25rem] border border-stone-900/10 bg-white/34 p-4">
                 <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone-500">
-                  {t("auth.uploadDocuments", "Accepted formats")}
+                  {t("student.acceptedFormats", "Accepted formats")}
                 </p>
                 <p className="mt-2 text-sm leading-6 text-stone-700">
                   PDF, JPG, PNG (max 10MB per file)
@@ -234,19 +234,19 @@ export default function StudentDocumentsPage() {
 
               <div className="rounded-[1.25rem] border border-stone-900/10 bg-white/34 p-4">
                 <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone-500">
-                  {t("auth.uploadDocuments", "Clear & readable")}
+                  {t("student.clearReadable", "Clear & readable")}
                 </p>
                 <p className="mt-2 text-sm leading-6 text-stone-700">
-                  {t("auth.lifestyleSub", "Ensure all text and photos are sharp, well-lit, and uncropped")}
+                  {t("student.docQualityHint", "Ensure all text and photos are sharp, well-lit, and uncropped")}
                 </p>
               </div>
 
               <div className="rounded-[1.25rem] border border-stone-900/10 bg-white/34 p-4">
                 <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone-500">
-                  {t("common.loading", "Processing time")}
+                  {t("student.processingTimeTitle", "Processing time")}
                 </p>
                 <p className="mt-2 text-sm leading-6 text-stone-700">
-                  {t("auth.otpSentNotice", "Documents are usually verified within 2-3 business days")}
+                  {t("student.processingTimeDesc", "Documents are usually verified within 2-3 business days")}
                 </p>
               </div>
             </div>

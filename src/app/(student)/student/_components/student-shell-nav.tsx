@@ -50,7 +50,7 @@ const rawItems: NavItem[] = [
   { keyPath: "platform.dashboard", defaultLabel: "Home", href: "/student/home", icon: Home },
   { keyPath: "student.myRoom", defaultLabel: "My Room", href: "/student/residence/room", icon: Sparkles },
   { keyPath: "student.maintenanceRequests", defaultLabel: "Requests", href: "/student/requests", icon: Bell },
-  { keyPath: "student.chatManager", defaultLabel: "Staff Chat", href: "/student/chat", icon: Bot },
+  { keyPath: "student.chatManager", defaultLabel: "FAQ & Support", href: "/student/chat", icon: Bot },
 ];
 
 export function StudentShellNav() {

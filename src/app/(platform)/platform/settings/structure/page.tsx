@@ -9,17 +9,19 @@ import { FloorsTab } from './_components/FloorsTab';
 import { RoomsTab } from './_components/RoomsTab';
 import { RoomTypesTab } from './_components/RoomTypesTab';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 type TabType = 'blocks' | 'floors' | 'rooms' | 'room-types';
 
 export default function StructurePage() {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<TabType>('blocks');
 
   const tabs = [
-    { id: 'blocks' as const, label: 'Blocks', description: 'Residence wings and buildings', icon: Building2 },
-    { id: 'floors' as const, label: 'Floors', description: 'Floor levels within blocks', icon: Layers },
-    { id: 'rooms' as const, label: 'Rooms', description: 'Individual rooms in each floor', icon: DoorClosed },
-    { id: 'room-types' as const, label: 'Room Types', description: 'Categories and pricing', icon: Tag },
+    { id: 'blocks' as const, label: t('platform.buildingOverview', 'Blocks'), description: 'Residence wings and buildings', icon: Building2 },
+    { id: 'floors' as const, label: t('platform.byBlock', 'Floors'), description: 'Floor levels within blocks', icon: Layers },
+    { id: 'rooms' as const, label: t('platform.roomManagement', 'Rooms'), description: 'Individual rooms in each floor', icon: DoorClosed },
+    { id: 'room-types' as const, label: t('platform.totalRooms', 'Room Types'), description: 'Categories and pricing', icon: Tag },
   ];
 
   return (
@@ -39,15 +41,15 @@ export default function StructurePage() {
           <div className="mb-6">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/34 px-3 py-1.5 text-xs font-medium uppercase tracking-[0.22em] text-stone-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-xl">
               <Building2 className="h-3.5 w-3.5" />
-              Residence Infrastructure
+              {t('platform.buildingMap', 'Residence Infrastructure')}
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h1 className="text-3xl font-semibold leading-[1.02] tracking-tight text-[#28241f] md:text-5xl">
-                  Residence Structure
+                  {t('platform.residenceStructure', 'Residence Structure')}
                 </h1>
                 <p className="mt-2 text-sm text-stone-600">
-                  Configure blocks, floors, rooms, and room types
+                  {t('platform.roomManagement', 'Configure blocks, floors, rooms, and room types')}
                 </p>
               </div>
             </div>

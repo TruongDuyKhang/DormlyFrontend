@@ -11,8 +11,10 @@ import { PerformanceTab } from './_components/PerformanceTab';
 import { DateRangeFilter } from './_components/DateRangeFilter';
 import { DateRange } from './_components/types';
 import { BarChart3 } from 'lucide-react';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export default function InsightsPage() {
+  const { t } = useLanguage();
   const [dateRange, setDateRange] = useState<DateRange>({
     from: new Date(new Date().getFullYear(), new Date().getMonth() - 6, 1),
     to: new Date(),
@@ -37,13 +39,13 @@ export default function InsightsPage() {
           <div>
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/34 px-3 py-1.5 text-xs font-medium uppercase tracking-[0.22em] text-stone-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-xl">
               <BarChart3 className="h-3.5 w-3.5" />
-              Analytics Intelligence
+              {t("platform.analytics", "Analytics Intelligence")}
             </div>
             <h1 className="text-3xl font-semibold leading-[1.02] tracking-tight text-[#28241f] md:text-4xl lg:text-5xl">
-              Operational Insights
+              {t("platform.operationalInsights", "Operational Insights")}
             </h1>
             <p className="mt-2 text-sm text-stone-600">
-              Real-time intelligence for residence operations and management.
+              {t("platform.insightsDesc", "Real-time intelligence for residence operations and management.")}
             </p>
           </div>
           {/* Global Filter */}

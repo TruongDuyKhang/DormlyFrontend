@@ -3,6 +3,7 @@
 import { Search, Wrench, Building2, Users, ShieldAlert, Receipt, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { TabType } from "../types/ticket";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface RequestFiltersProps {
   activeTab: TabType;
@@ -14,22 +15,6 @@ interface RequestFiltersProps {
   tabCounts: Record<TabType, number>;
 }
 
-const tabs: { id: TabType; label: string }[] = [
-  { id: "open", label: "Open" },
-  { id: "in_progress", label: "In Progress" },
-  { id: "completed", label: "Completed" },
-];
-
-const categories = [
-  { id: "all", label: "All", icon: null as any },
-  { id: "MAINTENANCE", label: "Maintenance", icon: Wrench },
-  { id: "FACILITY", label: "Facility", icon: Building2 },
-  { id: "ROOMMATE", label: "Roommate", icon: Users },
-  { id: "SECURITY", label: "Security", icon: ShieldAlert },
-  { id: "BILLING", label: "Billing", icon: Receipt },
-  { id: "OTHER", label: "Other", icon: HelpCircle },
-];
-
 export function RequestFilters({
   activeTab,
   onTabChange,
@@ -39,6 +24,24 @@ export function RequestFilters({
   onSearchChange,
   tabCounts,
 }: RequestFiltersProps) {
+  const { t } = useLanguage();
+
+  const tabs: { id: TabType; key: string; defaultLabel: string }[] = [
+    { id: "open", key: "student.tabOpen", defaultLabel: "Open" },
+    { id: "in_progress", key: "common.inProgress", defaultLabel: "In Progress" },
+    { id: "completed", key: "common.completed", defaultLabel: "Completed" },
+  ];
+
+  const categories = [
+    { id: "all", key: "common.all", defaultLabel: "All", icon: null as any },
+    { id: "MAINTENANCE", key: "student.catMaintenance", defaultLabel: "Maintenance", icon: Wrench },
+    { id: "FACILITY", key: "student.catFacility", defaultLabel: "Facility", icon: Building2 },
+    { id: "ROOMMATE", key: "student.catRoommate", defaultLabel: "Roommate", icon: Users },
+    { id: "SECURITY", key: "student.catSecurity", defaultLabel: "Security", icon: ShieldAlert },
+    { id: "BILLING", key: "student.catBilling", defaultLabel: "Billing", icon: Receipt },
+    { id: "OTHER", key: "student.catOther", defaultLabel: "Other", icon: HelpCircle },
+  ];
+
   return (
     <div className="space-y-4">
       <div className="flex gap-1 rounded-xl bg-stone-100 p-1">
@@ -51,7 +54,7 @@ export function RequestFilters({
               activeTab === tab.id ? "bg-white text-[#9d7443] shadow-sm" : "text-stone-500 hover:text-stone-700"
             )}
           >
-            {tab.label}
+            {t(tab.key, tab.defaultLabel)}
             <span className="ml-1 text-xs opacity-60">({tabCounts[tab.id]})</span>
           </button>
         ))}
@@ -61,7 +64,7 @@ export function RequestFilters({
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
         <input
           type="text"
-          placeholder="Search requests..."
+          placeholder={t("student.searchRequests", "Search requests...")}
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           className="h-10 w-full rounded-full border border-stone-200 bg-white pl-9 pr-4 text-sm placeholder:text-stone-400 focus:border-[#9d7443] focus:outline-none"
@@ -69,7 +72,9 @@ export function RequestFilters({
       </div>
 
       <div>
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-stone-500">Category</p>
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-stone-500">
+          {t("student.category", "Category")}
+        </p>
         <div className="flex flex-wrap gap-2">
           {categories.map((cat) => {
             const Icon = cat.icon;
@@ -83,7 +88,7 @@ export function RequestFilters({
                 )}
               >
                 {Icon && <Icon className="h-3 w-3" />}
-                {cat.label}
+                {t(cat.key, cat.defaultLabel)}
               </button>
             );
           })}

@@ -1,22 +1,16 @@
 // app/(student)/chat/ai/page.tsx
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { Bot, User, Sparkles, Send, Loader2 } from 'lucide-react';
 import { ChatTabs } from '../_components/chat-tabs';
-import { faqDatabase } from '../_components/ai-faq';
-import { getAiResponse } from '../_components/ai-faq';
+import { getLocalizedFaqs, getAiResponse } from '../_components/ai-faq';
 import type { AiMessage } from '../_components/types';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export default function AiPage() {
-  const [messages, setMessages] = useState<AiMessage[]>([
-    {
-      id: 'welcome',
-      content: "Hi! I'm Dormly AI. How can I help you today?",
-      sender: 'ai',
-      timestamp: new Date().toLocaleTimeString(),
-    },
-  ]);
+  const { t, language } = useLanguage();
+  const [messages, setMessages] = useState<AiMessage[]>([]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isSending, setIsSending] = useState(false);
@@ -25,8 +19,23 @@ export default function AiPage() {
   const messagesContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setMessages([
+      {
+        id: 'welcome',
+        content: language === 'vi'
+          ? "Xin chào! Tôi là Trợ lý AI Dormly. Tôi có thể giúp gì cho bạn hôm nay?"
+          : "Hi! I'm Dormly AI. How can I help you today?",
+        sender: 'ai',
+        timestamp: new Date().toLocaleTimeString(),
+      },
+    ]);
+  }, [language]);
+
+  useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  const localizedFaqs = useMemo(() => getLocalizedFaqs(language), [language]);
 
   const handleSend = async (text: string) => {
     if (!text.trim() || isSending) return;
@@ -42,7 +51,7 @@ export default function AiPage() {
     setIsSending(true);
     setIsTyping(true);
 
-    const response = await getAiResponse(text.trim());
+    const response = await getAiResponse(text.trim(), language);
 
     const aiMessage: AiMessage = {
       id: (Date.now() + 1).toString(),
@@ -66,12 +75,11 @@ export default function AiPage() {
     handleSend(question);
   };
 
-  // Categories - bỏ event, không icon
   const categories = [
-    { key: 'transfer', label: 'Room Transfer' },
-    { key: 'maintenance', label: 'Maintenance & Issues' },
-    { key: 'documents', label: 'Documents' },
-    { key: 'policy', label: 'Policies' },
+    { key: 'transfer', labelKey: 'student.catTransfer', defaultLabel: 'Room Transfer' },
+    { key: 'maintenance', labelKey: 'student.catMaintenance', defaultLabel: 'Maintenance & Issues' },
+    { key: 'documents', labelKey: 'student.contractInfo', defaultLabel: 'Documents' },
+    { key: 'policy', labelKey: 'student.residenceRules', defaultLabel: 'Policies' },
   ];
 
   return (
@@ -79,9 +87,15 @@ export default function AiPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.24em] text-stone-500">Communication</p>
-          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#28231f] sm:text-5xl">Dormly AI</h1>
-          <p className="mt-3 max-w-2xl text-base leading-7 text-stone-600">Your AI assistant for residence questions</p>
+          <p className="text-xs font-medium uppercase tracking-[0.24em] text-stone-500">
+            {t("student.studentPortal", "Communication")}
+          </p>
+          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#28231f] sm:text-5xl">
+            {t("student.chatManager", "Dormly AI & FAQ")}
+          </h1>
+          <p className="mt-3 max-w-2xl text-base leading-7 text-stone-600">
+            {t("student.faqSubtitle", "Your AI assistant and residence FAQ")}
+          </p>
         </div>
         <ChatTabs />
       </div>
@@ -97,32 +111,17 @@ export default function AiPage() {
             </div>
             <div>
               <p className="font-semibold text-stone-900">Dormly AI</p>
-              <p className="text-xs text-stone-500">AI Assistant • Online</p>
+              <p className="text-xs text-stone-500">
+                {t("student.aiStatus", "AI Assistant • Online")}
+              </p>
             </div>
           </div>
 
-          {/* Messages - Scroll đẹp */}
+          {/* Messages */}
           <div 
             ref={messagesContainerRef}
             className="flex-1 overflow-y-auto p-4 space-y-3 scrollbar-thin scrollbar-thumb-stone-300 scrollbar-track-stone-100"
           >
-            <style>{`
-              .scrollbar-thin::-webkit-scrollbar {
-                width: 5px;
-              }
-              .scrollbar-thin::-webkit-scrollbar-track {
-                background: #f1f1f1;
-                border-radius: 10px;
-              }
-              .scrollbar-thin::-webkit-scrollbar-thumb {
-                background: #d1d1d1;
-                border-radius: 10px;
-              }
-              .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-                background: #b1b1b1;
-              }
-            `}</style>
-            
             {messages.map((message) => (
               <div
                 key={message.id}
@@ -181,7 +180,7 @@ export default function AiPage() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyPress={handleKeyPress}
-                placeholder="Ask me anything..."
+                placeholder={t("student.askAnything", "Ask me anything...")}
                 className="flex-1 rounded-full border border-stone-200 px-4 py-2.5 text-sm text-stone-700 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#9d7443]/30 transition"
                 disabled={isSending}
               />
@@ -204,17 +203,19 @@ export default function AiPage() {
         <div className="rounded-xl border border-stone-200/70 bg-white p-4 overflow-y-auto scrollbar-thin scrollbar-thumb-stone-300 scrollbar-track-stone-100">
           <div className="flex items-center gap-2 mb-4">
             <Sparkles className="h-5 w-5 text-[#9d7443]" />
-            <h2 className="text-lg font-semibold text-stone-900">Quick Questions</h2>
+            <h2 className="text-lg font-semibold text-stone-900">
+              {t("student.quickQuestions", "Quick Questions")}
+            </h2>
           </div>
 
           <div className="space-y-4">
             {categories.map((cat) => {
-              const items = faqDatabase.filter(item => item.category === cat.key);
+              const items = localizedFaqs.filter(item => item.category === cat.key);
               if (items.length === 0) return null;
               return (
                 <div key={cat.key}>
                   <h3 className="text-xs font-medium uppercase tracking-[0.2em] text-stone-500 mb-2">
-                    {cat.label}
+                    {t(cat.labelKey, cat.defaultLabel)}
                   </h3>
                   <div className="space-y-2">
                     {items.map((item, idx) => (
@@ -233,9 +234,9 @@ export default function AiPage() {
           </div>
 
           {/* Empty state */}
-          {categories.every(cat => faqDatabase.filter(item => item.category === cat.key).length === 0) && (
+          {categories.every(cat => localizedFaqs.filter(item => item.category === cat.key).length === 0) && (
             <div className="py-8 text-center text-stone-500 text-sm">
-              No FAQ available
+              {t("common.systemNormal", "No FAQ available")}
             </div>
           )}
         </div>

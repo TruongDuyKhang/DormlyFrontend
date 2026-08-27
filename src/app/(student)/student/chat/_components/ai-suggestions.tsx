@@ -2,30 +2,38 @@
 'use client';
 
 import { Sparkles } from 'lucide-react';
-import { faqDatabase } from './ai-faq';
+import { getLocalizedFaqs } from './ai-faq';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface AiSuggestionsProps {
   onSelect: (question: string, answer: string) => void;
 }
 
 export function AiSuggestions({ onSelect }: AiSuggestionsProps) {
+  const { language, t } = useLanguage();
+  const faqs = getLocalizedFaqs(language);
+
   const categories = {
-    transfer: { label: 'Room Transfer', items: [] as typeof faqDatabase },
-    maintenance: { label: 'Maintenance & Issues', items: [] as typeof faqDatabase },
-    documents: { label: 'Documents', items: [] as typeof faqDatabase },
-    policy: { label: 'Policies', items: [] as typeof faqDatabase },
-    event: { label: 'Events', items: [] as typeof faqDatabase },
+    transfer: { label: t('student.catTransfer', 'Room Transfer'), items: [] as typeof faqs },
+    maintenance: { label: t('student.catMaintenance', 'Maintenance & Issues'), items: [] as typeof faqs },
+    documents: { label: t('student.contractInfo', 'Documents'), items: [] as typeof faqs },
+    policy: { label: t('student.residenceRules', 'Policies'), items: [] as typeof faqs },
+    event: { label: t('student.communityBoard', 'Events'), items: [] as typeof faqs },
   };
   
-  faqDatabase.forEach(item => {
-    categories[item.category].items.push(item);
+  faqs.forEach(item => {
+    if (categories[item.category]) {
+      categories[item.category].items.push(item);
+    }
   });
   
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <Sparkles className="h-5 w-5 text-[#9d7443]" />
-        <h2 className="text-lg font-semibold text-stone-900">How can I help today?</h2>
+        <h2 className="text-lg font-semibold text-stone-900">
+          {t("student.quickQuestions", "How can I help today?")}
+        </h2>
       </div>
 
       {Object.entries(categories).map(([key, cat]) => (

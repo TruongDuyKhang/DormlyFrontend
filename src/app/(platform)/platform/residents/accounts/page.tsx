@@ -24,6 +24,7 @@ import { userDocumentService } from '@/services/userDocumentService';
 import { studentProfileService } from '@/services/studentProfileService';
 import type { UserResponseDto, UserDocumentResponseDto } from '@/types/models';
 import { toast } from 'sonner';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface StudentApplication {
   id: string;
@@ -42,6 +43,7 @@ interface StudentApplication {
 type TabType = 'pending' | 'approved' | 'rejected';
 
 export default function AccountsPage() {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<TabType>('pending');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -231,19 +233,19 @@ export default function AccountsPage() {
 
   const tabConfig: Record<TabType, { label: string; icon: React.ReactNode; color: string; count: number }> = {
     pending: {
-      label: 'Under Review',
+      label: t('common.pending', 'Under Review'),
       icon: <Clock className="h-4 w-4" />,
       color: 'text-amber-600',
       count: applications.filter((a) => a.status === 'pending').length,
     },
     approved: {
-      label: 'Approved',
+      label: t('common.active', 'Approved'),
       icon: <Check className="h-4 w-4" />,
       color: 'text-emerald-600',
       count: applications.filter((a) => a.status === 'approved').length,
     },
     rejected: {
-      label: 'Rejected',
+      label: t('common.inactive', 'Rejected'),
       icon: <X className="h-4 w-4" />,
       color: 'text-red-600',
       count: applications.filter((a) => a.status === 'rejected').length,
@@ -286,19 +288,19 @@ export default function AccountsPage() {
           <div>
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/34 px-3 py-1.5 text-xs font-medium uppercase tracking-[0.22em] text-stone-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-xl">
               <UserCheck className="h-3.5 w-3.5" />
-              Resident Applications
+              {t('platform.residents', 'Resident Applications')}
             </div>
             <h1 className="text-3xl font-semibold leading-[1.02] tracking-tight text-[#28241f] md:text-5xl">
-              Account Requests
+              {t('platform.residentAccounts', 'Account Requests')}
             </h1>
             <p className="mt-2 text-sm text-stone-600">
-              Review and verify identity documents and student admissions.
+              {t('platform.profileAndStatus', 'Review and verify identity documents and student admissions.')}
             </p>
           </div>
           {isLoading && (
             <div className="flex items-center gap-2 text-xs text-stone-500">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Syncing accounts...
+              {t('common.loading', 'Syncing accounts...')}
             </div>
           )}
         </div>
@@ -309,7 +311,7 @@ export default function AccountsPage() {
             <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
             <Input
               type="text"
-              placeholder="Search by student name, email, major..."
+              placeholder={t('platform.searchUserPlaceholder', 'Search by student name, email, major...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9 rounded-xl border-white/60 bg-white/40 backdrop-blur-sm"

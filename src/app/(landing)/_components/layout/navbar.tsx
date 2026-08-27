@@ -15,7 +15,11 @@ type NavbarProps = {
 export function Navbar({ variant = "default" }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const isCinematic = variant === "cinematic";
-  const { t } = useLanguage();
+  const { t, setLanguage } = useLanguage();
+
+  useEffect(() => {
+    setLanguage("en");
+  }, [setLanguage]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 48);
@@ -80,7 +84,6 @@ export function Navbar({ variant = "default" }: NavbarProps) {
         )}
 
         <div className="flex items-center gap-2">
-          <LanguageSwitcher variant="header" />
 
           <Button
             asChild

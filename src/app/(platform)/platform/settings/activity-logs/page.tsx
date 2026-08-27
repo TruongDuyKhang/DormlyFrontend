@@ -7,15 +7,17 @@ import { Activity, Server, Download, History } from 'lucide-react';
 import { ActivityLogsTab } from './_components/ActivityLogsTab';
 import { SystemEventsTab } from './_components/SystemEventsTab';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 type TabType = 'activities' | 'system';
 
 export default function ActivityLogsPage() {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<TabType>('activities');
 
   const tabs = [
-    { id: 'activities' as const, label: 'All Activities', description: 'User and system actions', icon: Activity },
-    { id: 'system' as const, label: 'System Events', description: 'System-only events', icon: Server },
+    { id: 'activities' as const, label: t('platform.recentActivity', 'All Activities'), description: 'User and system actions', icon: Activity },
+    { id: 'system' as const, label: t('platform.systemHealth', 'System Events'), description: 'System-only events', icon: Server },
   ];
 
   return (
@@ -35,15 +37,15 @@ export default function ActivityLogsPage() {
           <div className="mb-6">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/34 px-3 py-1.5 text-xs font-medium uppercase tracking-[0.22em] text-stone-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-xl">
               <History className="h-3.5 w-3.5" />
-              Audit Trail
+              {t('platform.liveOperations', 'Audit Trail')}
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h1 className="text-3xl font-semibold leading-[1.02] tracking-tight text-[#28241f] md:text-5xl">
-                  Activity Logs
+                  {t('platform.activityLogs', 'Activity Logs')}
                 </h1>
                 <p className="mt-2 text-sm text-stone-600">
-                  Track who did what, when, and where in the system
+                  {t('platform.recentActivity', 'Track who did what, when, and where in the system')}
                 </p>
               </div>
             </div>

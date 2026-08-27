@@ -9,8 +9,10 @@ import { CreateNotificationTab, CreateNotificationTabRef } from './_components/C
 import { SentNotificationsTab } from './_components/SentNotificationsTab';
 import { TemplatesTab } from './_components/TemplatesTab';
 import { NotificationTemplate } from './_components/types';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export default function NotificationsPage() {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('create');
   const createTabRef = useRef<CreateNotificationTabRef>(null);
   
@@ -41,13 +43,13 @@ export default function NotificationsPage() {
         <div className="mb-6">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/34 px-3 py-1.5 text-xs font-medium uppercase tracking-[0.22em] text-stone-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-xl">
             <Bell className="h-3.5 w-3.5" />
-            Announcements
+            {t("platform.communication", "Announcements")}
           </div>
           <h1 className="text-3xl font-semibold leading-[1.02] tracking-tight text-[#28241f] md:text-4xl lg:text-5xl">
-            Notification Center
+            {t("platform.announcementsNews", "Notification Center")}
           </h1>
           <p className="mt-2 text-sm text-stone-600">
-            Create and manage announcements for residents.
+            {t("platform.issueAnnouncement", "Create and manage announcements for residents.")}
           </p>
         </div>
         

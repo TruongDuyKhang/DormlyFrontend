@@ -16,62 +16,13 @@ import {
 } from "lucide-react";
 import type { CreateTicketPayload, TicketCategory } from "../types/ticket";
 import { transferRequestService } from "@/services/transferRequestService";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 interface CreateRequestModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCreate: (payload: CreateTicketPayload, files: File[]) => Promise<unknown>;
 }
-
-const categoryOptions: {
-  id: TicketCategory;
-  label: string;
-  icon: any;
-  description: string;
-}[] = [
-  {
-    id: "MAINTENANCE",
-    label: "Maintenance",
-    icon: Wrench,
-    description: "Electrical, plumbing, internet, furniture...",
-  },
-  {
-    id: "FACILITY",
-    label: "Facility",
-    icon: Building2,
-    description: "Common area, elevator, shared equipment...",
-  },
-  {
-    id: "ROOMMATE",
-    label: "Roommate",
-    icon: Users,
-    description: "Conflict, noise, cleanliness with roommate...",
-  },
-  {
-    id: "TRANSFER",
-    label: "Room Transfer",
-    icon: ArrowRightLeft,
-    description: "Request to move to a different room or floor...",
-  },
-  {
-    id: "SECURITY",
-    label: "Security",
-    icon: ShieldAlert,
-    description: "Safety, unauthorized access, theft...",
-  },
-  {
-    id: "BILLING",
-    label: "Billing",
-    icon: Receipt,
-    description: "Invoice, payment, fee questions...",
-  },
-  {
-    id: "OTHER",
-    label: "Other",
-    icon: HelpCircle,
-    description: "Anything else",
-  },
-];
 
 const MAX_FILES = 5;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -88,6 +39,7 @@ export function CreateRequestModal({
   onClose,
   onCreate,
 }: CreateRequestModalProps) {
+  const { t } = useLanguage();
   const [step, setStep] = useState<"type" | "form">("type");
   const [category, setCategory] = useState<TicketCategory | null>(null);
   const [title, setTitle] = useState("");
@@ -96,6 +48,72 @@ export function CreateRequestModal({
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const categoryOptions: {
+    id: TicketCategory;
+    labelKey: string;
+    defaultLabel: string;
+    icon: any;
+    descKey: string;
+    defaultDesc: string;
+  }[] = [
+    {
+      id: "MAINTENANCE",
+      labelKey: "student.catMaintenance",
+      defaultLabel: "Maintenance",
+      icon: Wrench,
+      descKey: "student.catMaintenanceDesc",
+      defaultDesc: "Electrical, plumbing, internet, furniture...",
+    },
+    {
+      id: "FACILITY",
+      labelKey: "student.catFacility",
+      defaultLabel: "Facility",
+      icon: Building2,
+      descKey: "student.catFacilityDesc",
+      defaultDesc: "Common area, elevator, shared equipment...",
+    },
+    {
+      id: "ROOMMATE",
+      labelKey: "student.catRoommate",
+      defaultLabel: "Roommate",
+      icon: Users,
+      descKey: "student.catRoommateDesc",
+      defaultDesc: "Conflict, noise, cleanliness with roommate...",
+    },
+    {
+      id: "TRANSFER",
+      labelKey: "student.catTransfer",
+      defaultLabel: "Room Transfer",
+      icon: ArrowRightLeft,
+      descKey: "student.catTransferDesc",
+      defaultDesc: "Request to move to a different room or floor...",
+    },
+    {
+      id: "SECURITY",
+      labelKey: "student.catSecurity",
+      defaultLabel: "Security",
+      icon: ShieldAlert,
+      descKey: "student.catSecurityDesc",
+      defaultDesc: "Safety, unauthorized access, theft...",
+    },
+    {
+      id: "BILLING",
+      labelKey: "student.catBilling",
+      defaultLabel: "Billing",
+      icon: Receipt,
+      descKey: "student.catBillingDesc",
+      defaultDesc: "Invoice, payment, fee questions...",
+    },
+    {
+      id: "OTHER",
+      labelKey: "student.catOther",
+      defaultLabel: "Other",
+      icon: HelpCircle,
+      descKey: "student.catOtherDesc",
+      defaultDesc: "Anything else",
+    },
+  ];
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -189,8 +207,10 @@ export function CreateRequestModal({
         <div className="sticky top-0 flex items-center justify-between border-b border-stone-200 bg-white p-4">
           <h2 className="text-xl font-semibold text-stone-900">
             {step === "type"
-              ? "New Request"
-              : `New ${categoryOptions.find((c) => c.id === category)?.label} Request`}
+              ? t("student.newRequest", "New Request")
+              : `${t("student.newRequest", "New Request")}: ${
+                  category ? t(categoryOptions.find((c) => c.id === category)?.labelKey || "", categoryOptions.find((c) => c.id === category)?.defaultLabel || "") : ""
+                }`}
           </h2>
           <button
             onClick={handleClose}
@@ -216,10 +236,10 @@ export function CreateRequestModal({
                     </div>
                     <div>
                       <p className="font-semibold text-stone-900">
-                        {opt.label}
+                        {t(opt.labelKey, opt.defaultLabel)}
                       </p>
                       <p className="text-sm text-stone-500">
-                        {opt.description}
+                        {t(opt.descKey, opt.defaultDesc)}
                       </p>
                     </div>
                   </button>

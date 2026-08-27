@@ -97,7 +97,7 @@ export function RequestsPageContent() {
             {t("student.maintenanceRequests", "My Requests")}
           </h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-stone-600">
-            {t("landing.heroSubtitle", "Track your maintenance, facility, and support tickets")}
+            {t("student.requestsSubtitle", "Track your maintenance, facility, and support tickets")}
           </p>
         </div>
         <button
@@ -106,7 +106,7 @@ export function RequestsPageContent() {
           className="inline-flex h-11 items-center gap-2 rounded-full bg-[#2f2a24] px-5 text-sm font-medium text-white transition hover:bg-[#40382f] active:scale-[0.98]"
         >
           <Plus className="h-4 w-4" />
-          {t("student.reportIssue", "New Request")}
+          {t("student.newRequest", "New Request")}
         </button>
       </div>
 

@@ -18,7 +18,7 @@ export function ResidenceTabs() {
   const { t } = useLanguage();
 
   return (
-    <nav className="flex w-full gap-2 overflow-x-auto rounded-full border border-white/60 bg-white/34 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.78)] backdrop-blur-xl sm:w-fit">
+    <nav className="flex w-full max-w-full overflow-x-auto shrink-0 gap-1.5 rounded-full border border-white/60 bg-white/34 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.78)] backdrop-blur-xl sm:w-fit [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
       {rawTabs.map((tab) => {
         const Icon = tab.icon;
         const active =

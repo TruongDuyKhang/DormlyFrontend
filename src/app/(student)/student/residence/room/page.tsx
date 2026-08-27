@@ -200,7 +200,7 @@ export default function StudentRoomPage() {
               className="inline-flex items-center gap-2 rounded-xl bg-[#c3a26c] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#b08e58] transition"
             >
               <ArrowRightLeft className="h-4 w-4" />
-              {t("student.reportIssue", "Request Room Transfer")}
+              {t("student.requestTransfer", "Request Room Transfer")}
             </button>
           )}
           <ResidenceTabs />
