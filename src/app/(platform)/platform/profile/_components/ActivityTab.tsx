@@ -15,6 +15,8 @@ const fallbackActivities: ActivityItem[] = [
   { id: '5', action: 'Cập nhật thông tin tòa nhà', description: 'Chỉnh sửa chính sách và tiện ích phòng tại Tòa A', timestamp: new Date(Date.now() - 3600000 * 48).toISOString(), ipAddress: '192.168.1.1', status: 'success' },
 ];
 
+import { useLanguage } from '@/i18n/LanguageContext';
+
 const getActionIcon = (action: string) => {
   const act = action.toLowerCase();
   if (act.includes('login') || act.includes('đăng nhập')) return <LogIn className="h-3.5 w-3.5" />;
@@ -30,29 +32,38 @@ const getStatusIcon = (status: string) => {
     : <AlertCircle className="h-3.5 w-3.5 text-red-500" />;
 };
 
-const formatDate = (timestamp: string) => {
-  try {
-    const date = new Date(timestamp);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / (1000 * 60));
-    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    
-    if (diffMins < 1) return 'Vừa xong';
-    if (diffMins < 60) return `${diffMins} phút trước`;
-    if (diffHours < 24) return `${diffHours} giờ trước`;
-    if (diffDays === 1) return 'Hôm qua';
-    return date.toLocaleDateString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
-  } catch {
-    return timestamp;
-  }
-};
-
 export function ActivityTab({ userId }: { userId?: string }) {
+  const { t, language } = useLanguage();
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showAll, setShowAll] = useState(false);
+
+  const formatDate = (timestamp: string) => {
+    try {
+      const date = new Date(timestamp);
+      const now = new Date();
+      const diffMs = now.getTime() - date.getTime();
+      const diffMins = Math.floor(diffMs / (1000 * 60));
+      const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      
+      if (diffMins < 1) return t('common.justNow', 'Just now');
+      if (diffMins < 60) return language === 'vi' ? `${diffMins} phút trước` : `${diffMins} mins ago`;
+      if (diffHours < 24) return language === 'vi' ? `${diffHours} giờ trước` : `${diffHours} hours ago`;
+      if (diffDays === 1) return t('common.yesterday', 'Yesterday');
+      return date.toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+    } catch {
+      return timestamp;
+    }
+  };
+
+  const fallbackActivities: ActivityItem[] = [
+    { id: '1', action: t('platform.loginSuccess', 'Successful Login'), description: t('platform.loginDesc', 'Logged into platform from admin workstation'), timestamp: new Date().toISOString(), ipAddress: '192.168.1.1', status: 'success' },
+    { id: '2', action: t('platform.roomUpdate', 'Room Assignment Update'), description: t('platform.roomUpdateDesc', 'Assigned student room allocation on platform'), timestamp: new Date(Date.now() - 3600000 * 3).toISOString(), ipAddress: '192.168.1.1', status: 'success' },
+    { id: '3', action: t('platform.supportResolved', 'Support Ticket Handled'), description: t('platform.supportResolvedDesc', 'Updated maintenance ticket status to completed'), timestamp: new Date(Date.now() - 3600000 * 8).toISOString(), ipAddress: '192.168.1.1', status: 'success' },
+    { id: '4', action: t('platform.changePass', 'Password Change'), description: t('platform.changePassDesc', 'Updated administrator account security password'), timestamp: new Date(Date.now() - 3600000 * 24).toISOString(), ipAddress: '192.168.1.1', status: 'success' },
+    { id: '5', action: t('platform.buildingUpdate', 'Building Info Update'), description: t('platform.buildingUpdateDesc', 'Edited policy and room amenities for Block A'), timestamp: new Date(Date.now() - 3600000 * 48).toISOString(), ipAddress: '192.168.1.1', status: 'success' },
+  ];
 
   const loadActivities = useCallback(async () => {
     setIsLoading(true);
@@ -66,8 +77,8 @@ export function ActivityTab({ userId }: { userId?: string }) {
       if (res?.content && res.content.length > 0) {
         const mapped: ActivityItem[] = res.content.map((log) => ({
           id: log.id,
-          action: log.action || 'Hành động hệ thống',
-          description: log.entityType ? `${log.action} trên ${log.entityType} (${log.entityId || ''})` : 'Hoạt động quản trị',
+          action: log.action || t('platform.systemAction', 'System Action'),
+          description: log.entityType ? `${log.action} on ${log.entityType} (${log.entityId || ''})` : t('platform.adminActivity', 'Admin Activity'),
           timestamp: log.createdAt || new Date().toISOString(),
           ipAddress: log.ipAddress || '192.168.1.1',
           status: 'success',
@@ -82,7 +93,7 @@ export function ActivityTab({ userId }: { userId?: string }) {
     } finally {
       setIsLoading(false);
     }
-  }, [userId]);
+  }, [userId, t]);
 
   useEffect(() => {
     loadActivities();
@@ -98,8 +109,8 @@ export function ActivityTab({ userId }: { userId?: string }) {
             <History className="h-5 w-5 text-[#c3a26c]" />
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-stone-800">Nhật Ký Hoạt Động (Activity Log)</h3>
-            <p className="text-sm text-stone-500">Theo dõi các sự kiện và thao tác quan trọng trên tài khoản</p>
+            <h3 className="text-lg font-semibold text-stone-800">{t('platform.activityLogs', 'Activity Log')}</h3>
+            <p className="text-sm text-stone-500">{t('platform.trackEvents', 'Track key account security events and system actions')}</p>
           </div>
         </div>
         <button
@@ -107,14 +118,14 @@ export function ActivityTab({ userId }: { userId?: string }) {
           className="flex items-center gap-1.5 rounded-xl border border-white/60 bg-white/40 px-3 py-1.5 text-xs font-medium text-stone-600 hover:bg-white/60 transition"
         >
           <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin")} />
-          Làm mới
+          {t('platform.refreshData', 'Refresh')}
         </button>
       </div>
 
       {isLoading ? (
         <div className="flex items-center justify-center py-16 text-stone-500 gap-2">
           <Loader2 className="h-5 w-5 animate-spin text-[#c3a26c]" />
-          <span>Đang tải lịch sử hoạt động từ máy chủ...</span>
+          <span>{t('common.loadingData', 'Loading activity log...')}</span>
         </div>
       ) : (
         <div className="divide-y divide-stone-200/60">
@@ -136,7 +147,7 @@ export function ActivityTab({ userId }: { userId?: string }) {
                         "text-xs font-medium",
                         activity.status === 'success' ? "text-emerald-600" : "text-red-600"
                       )}>
-                        {activity.status === 'success' ? 'Thành công' : 'Thất bại'}
+                        {activity.status === 'success' ? t('common.success', 'Success') : t('common.failed', 'Failed')}
                       </span>
                     </div>
                   </div>
@@ -165,7 +176,7 @@ export function ActivityTab({ userId }: { userId?: string }) {
             onClick={() => setShowAll(true)}
             className="text-sm font-medium text-[#c3a26c] hover:underline inline-flex items-center gap-1"
           >
-            Xem tất cả {activities.length} hoạt động
+            {t('common.viewAll', 'View all')} {activities.length} {t('platform.activityLogs', 'activities')}
             <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -177,7 +188,7 @@ export function ActivityTab({ userId }: { userId?: string }) {
             onClick={() => setShowAll(false)}
             className="text-sm text-stone-500 hover:text-stone-700"
           >
-            Thu gọn
+            {t('common.collapse', 'Collapse')}
           </button>
         </div>
       )}

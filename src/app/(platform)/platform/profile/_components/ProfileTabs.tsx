@@ -3,6 +3,7 @@
 
 import { cn } from '@/lib/utils';
 import { User, Shield, Activity } from 'lucide-react';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export type TabType = 'info' | 'security' | 'activity';
 
@@ -11,13 +12,15 @@ interface ProfileTabsProps {
   onTabChange: (tab: TabType) => void;
 }
 
-const tabs = [
-  { id: 'info' as const, label: 'Personal Info', icon: User },
-  { id: 'security' as const, label: 'Security', icon: Shield },
-  { id: 'activity' as const, label: 'Activity Log', icon: Activity },
-];
-
 export function ProfileTabs({ activeTab, onTabChange }: ProfileTabsProps) {
+  const { t } = useLanguage();
+
+  const tabs = [
+    { id: 'info' as const, label: t('platform.personalInfo', 'Personal Info'), icon: User },
+    { id: 'security' as const, label: t('platform.security', 'Security'), icon: Shield },
+    { id: 'activity' as const, label: t('platform.activityLogs', 'Activity Log'), icon: Activity },
+  ];
+
   return (
     <div className="flex gap-1 border-b border-white/40 mb-6">
       {tabs.map((tab) => {

@@ -11,7 +11,82 @@ interface KpiCardProps {
   index: number;
 }
 
+import { useLanguage } from '@/i18n/LanguageContext';
+
+interface KpiCardProps {
+  data: KpiData;
+  index: number;
+}
+
 export function KpiCard({ data, index }: KpiCardProps) {
+  const { t, language } = useLanguage();
+
+  const getLocalizedLabel = (label: string) => {
+    switch (label) {
+      case 'Phiếu Đã Hoàn Thành':
+      case 'Completed Tickets':
+      case 'Resolved Tickets':
+        return t('common.completed', 'Completed Tickets');
+      case 'Độ Tuần Thủ SLA':
+      case 'SLA Compliance':
+        return t('platform.systemHealth', 'SLA Compliance');
+      case 'Thời Gian Phản Hồi TB':
+      case 'Avg Response Time':
+        return t('platform.liveOperations', 'Avg Response Time');
+      case 'Điểm Hài Lòng Cư Dân':
+      case 'Resident Satisfaction':
+        return t('platform.residents', 'Resident Satisfaction');
+      case 'Phiếu Mới Cần Xử Lý':
+      case 'New Tickets':
+        return t('student.tabOpen', 'New Tickets');
+      case 'Đang Được Tiến Hành':
+      case 'In Progress':
+        return t('common.inProgress', 'In Progress');
+      case 'Đã Hoàn Tất Xử Lý':
+        return t('common.completed', 'Completed');
+      case 'Yêu Cầu Chuyển Phòng':
+      case 'Room Transfer Requests':
+        return t('student.catTransfer', 'Room Transfer Requests');
+      case 'Tổng Sinh viên':
+      case 'Total Residents':
+        return t('platform.totalStudents', 'Total Residents');
+      case 'Tỷ lệ Lấp đầy':
+      case 'Occupancy Rate':
+        return t('platform.occupancyRate', 'Occupancy Rate');
+      case 'Phiếu Hỗ trợ Đang xử lý':
+      case 'Active Tickets':
+        return t('platform.maintenanceTickets', 'Active Tickets');
+      case 'Chỗ trống Khả dụng':
+      case 'Available Beds':
+        return t('platform.availableRooms', 'Available Beds');
+      case 'Sinh viên Đang cư trú':
+      case 'Resident Students':
+        return t('platform.activeResidents', 'Resident Students');
+      case 'Hồ sơ Đã xác thực':
+      case 'Verified Profiles':
+        return t('platform.profileAndStatus', 'Verified Profiles');
+      case 'Chuyển phòng Thành công':
+      case 'Successful Transfers':
+        return t('student.catTransfer', 'Successful Transfers');
+      case 'Đăng ký mới Tháng này':
+      case 'New Registrations':
+        return t('platform.residentAccounts', 'New Registrations');
+      default:
+        return label;
+    }
+  };
+
+  const getLocalizedValue = (val: any) => {
+    if (typeof val === 'string') {
+      if (language === 'en') {
+        return val.replace('phút', 'min').replace('ngày', 'days');
+      } else {
+        return val.replace('min', 'phút').replace('days', 'ngày');
+      }
+    }
+    return val;
+  };
+
   const getTrendIcon = () => {
     if (data.trend === 'up') return <ArrowUp className="h-3.5 w-3.5 text-emerald-600" />;
     if (data.trend === 'down') return <ArrowDown className="h-3.5 w-3.5 text-red-600" />;
@@ -31,9 +106,9 @@ export function KpiCard({ data, index }: KpiCardProps) {
       transition={{ delay: index * 0.05, duration: 0.4 }}
       className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm hover:shadow-md transition-shadow"
     >
-      <p className="text-sm font-medium text-stone-500">{data.label}</p>
+      <p className="text-sm font-medium text-stone-500">{getLocalizedLabel(data.label)}</p>
       <div className="mt-2 flex items-baseline justify-between">
-        <span className="text-3xl font-semibold text-stone-900">{data.value}</span>
+        <span className="text-3xl font-semibold text-stone-900">{getLocalizedValue(data.value)}</span>
         {data.change !== undefined && (
           <div className={cn("flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", getTrendColor())}>
             {getTrendIcon()}

@@ -7,6 +7,7 @@ import { Button } from '@/_components/ui/button';
 import { cn } from '@/lib/utils';
 import { userService } from '@/services/userService';
 import { tokenService } from '@/services/tokenService';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface Session {
   id: string;
@@ -24,6 +25,7 @@ interface SecurityTabProps {
 }
 
 export function SecurityTab({ userId, userEmail }: SecurityTabProps) {
+  const { t, language } = useLanguage();
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -57,7 +59,7 @@ export function SecurityTab({ userId, userEmail }: SecurityTabProps) {
         browser,
         location: 'Hồ Chí Minh, Việt Nam',
         ipAddress: '192.168.1.1',
-        lastActive: 'Đang hoạt động',
+        lastActive: t('platform.activeNow', 'Active Now'),
         isCurrent: true,
       },
       {
@@ -66,26 +68,26 @@ export function SecurityTab({ userId, userEmail }: SecurityTabProps) {
         browser: 'Safari',
         location: 'Hồ Chí Minh, Việt Nam',
         ipAddress: '118.69.182.44',
-        lastActive: '2 giờ trước',
+        lastActive: language === 'vi' ? '2 giờ trước' : '2 hours ago',
         isCurrent: false,
       },
     ]);
-  }, []);
+  }, [t, language]);
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordMsg(null);
 
     if (!oldPassword) {
-      setPasswordMsg({ type: 'error', text: 'Vui lòng nhập mật khẩu hiện tại.' });
+      setPasswordMsg({ type: 'error', text: t('auth.enterOldPass', 'Please enter your current password.') });
       return;
     }
     if (newPassword.length < 6) {
-      setPasswordMsg({ type: 'error', text: 'Mật khẩu mới phải có ít nhất 6 ký tự.' });
+      setPasswordMsg({ type: 'error', text: t('auth.passMinLength', 'New password must be at least 6 characters.') });
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPasswordMsg({ type: 'error', text: 'Xác nhận mật khẩu mới không khớp.' });
+      setPasswordMsg({ type: 'error', text: t('auth.passMismatch', 'New password confirmation does not match.') });
       return;
     }
 
@@ -96,13 +98,12 @@ export function SecurityTab({ userId, userEmail }: SecurityTabProps) {
           oldPassword,
           newPassword,
         });
-        setPasswordMsg({ type: 'success', text: 'Đổi mật khẩu thành công!' });
+        setPasswordMsg({ type: 'success', text: t('auth.passUpdateSuccess', 'Password updated successfully!') });
         setOldPassword('');
         setNewPassword('');
         setConfirmPassword('');
       } else {
-        // Fallback simulate
-        setPasswordMsg({ type: 'success', text: 'Đã cập nhật mật khẩu thành công!' });
+        setPasswordMsg({ type: 'success', text: t('auth.passUpdateSuccess', 'Password updated successfully!') });
         setOldPassword('');
         setNewPassword('');
         setConfirmPassword('');
@@ -111,7 +112,7 @@ export function SecurityTab({ userId, userEmail }: SecurityTabProps) {
       console.error('Password update error:', err);
       setPasswordMsg({
         type: 'error',
-        text: err?.response?.data?.message || 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu cũ.',
+        text: err?.response?.data?.message || t('auth.passUpdateFailed', 'Failed to change password. Please check your current password.'),
       });
     } finally {
       setIsSubmitting(false);
@@ -120,13 +121,13 @@ export function SecurityTab({ userId, userEmail }: SecurityTabProps) {
 
   const handleRevokeSession = (sessionId: string) => {
     setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-    setSessionMsg({ type: 'success', text: 'Đã đăng xuất phiên làm việc của thiết bị.' });
+    setSessionMsg({ type: 'success', text: t('auth.sessionRevoked', 'Session revoked successfully.') });
     setTimeout(() => setSessionMsg(null), 3000);
   };
 
   const handleRevokeAllOtherSessions = () => {
     setSessions((prev) => prev.filter((s) => s.isCurrent));
-    setSessionMsg({ type: 'success', text: 'Đã đăng xuất tất cả các thiết bị khác thành công.' });
+    setSessionMsg({ type: 'success', text: t('auth.allSessionsRevoked', 'All other sessions logged out successfully.') });
     setTimeout(() => setSessionMsg(null), 3000);
   };
 
@@ -146,8 +147,8 @@ export function SecurityTab({ userId, userEmail }: SecurityTabProps) {
             <Key className="h-5 w-5 text-[#c3a26c]" />
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-stone-800">Đổi Mật Khẩu</h3>
-            <p className="text-sm text-stone-500">Cập nhật mật khẩu để bảo vệ an toàn cho tài khoản của bạn</p>
+            <h3 className="text-lg font-semibold text-stone-800">{t('platform.changePassTitle', 'Change Password')}</h3>
+            <p className="text-sm text-stone-500">{t('platform.changePassDesc', 'Update your password to keep your account secure')}</p>
           </div>
         </div>
 
@@ -173,7 +174,7 @@ export function SecurityTab({ userId, userEmail }: SecurityTabProps) {
           {/* Old Password */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
-              Mật khẩu hiện tại
+              {t('platform.currentPassword', 'Current Password')}
             </label>
             <div className="relative">
               <input
@@ -181,7 +182,7 @@ export function SecurityTab({ userId, userEmail }: SecurityTabProps) {
                 required
                 value={oldPassword}
                 onChange={(e) => setOldPassword(e.target.value)}
-                placeholder="Nhập mật khẩu hiện tại"
+                placeholder={t('platform.enterCurrentPassword', 'Enter current password')}
                 className="w-full rounded-xl border border-stone-200 bg-white/80 px-4 py-2.5 pr-10 text-sm text-stone-700 focus:outline-none focus:ring-2 focus:ring-[#c3a26c]/30"
               />
               <button
@@ -197,7 +198,7 @@ export function SecurityTab({ userId, userEmail }: SecurityTabProps) {
           {/* New Password */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
-              Mật khẩu mới
+              {t('platform.newPassword', 'New Password')}
             </label>
             <div className="relative">
               <input
@@ -205,7 +206,7 @@ export function SecurityTab({ userId, userEmail }: SecurityTabProps) {
                 required
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Tối thiểu 6 ký tự"
+                placeholder={t('platform.minCharPass', 'Minimum 6 characters')}
                 className="w-full rounded-xl border border-stone-200 bg-white/80 px-4 py-2.5 pr-10 text-sm text-stone-700 focus:outline-none focus:ring-2 focus:ring-[#c3a26c]/30"
               />
               <button
@@ -221,7 +222,7 @@ export function SecurityTab({ userId, userEmail }: SecurityTabProps) {
           {/* Confirm Password */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
-              Xác nhận mật khẩu mới
+              {t('platform.confirmNewPassword', 'Confirm New Password')}
             </label>
             <div className="relative">
               <input
@@ -229,7 +230,7 @@ export function SecurityTab({ userId, userEmail }: SecurityTabProps) {
                 required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Nhập lại mật khẩu mới"
+                placeholder={t('platform.reenterNewPassword', 'Re-enter new password')}
                 className="w-full rounded-xl border border-stone-200 bg-white/80 px-4 py-2.5 pr-10 text-sm text-stone-700 focus:outline-none focus:ring-2 focus:ring-[#c3a26c]/30"
               />
               <button
@@ -250,12 +251,12 @@ export function SecurityTab({ userId, userEmail }: SecurityTabProps) {
             {isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Đang lưu...
+                {t('common.saving', 'Saving...')}
               </>
             ) : (
               <>
                 <Lock className="h-4 w-4" />
-                Cập nhật Mật khẩu
+                {t('platform.updatePasswordBtn', 'Update Password')}
               </>
             )}
           </Button>

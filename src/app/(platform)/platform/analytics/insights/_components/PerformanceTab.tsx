@@ -199,29 +199,37 @@ export function PerformanceTab() {
             <thead>
               <tr className="border-b border-stone-200 text-xs font-semibold uppercase text-stone-500">
                 <th className="pb-3">{t("platform.buildingName", "Management Unit")}</th>
-                <th className="pb-3 text-center">{t("common.status", "Tickets Handled")}</th>
-                <th className="pb-3 text-center">{t("platform.complaints", "Feedback Handled")}</th>
-                <th className="pb-3 text-center">{t("common.status", "Avg Time")}</th>
+                <th className="pb-3 text-center">{t("platform.maintenanceRequests", "Tickets Handled")}</th>
+                <th className="pb-3 text-center">{t("platform.communityBoard", "Feedback Handled")}</th>
+                <th className="pb-3 text-center">{t("platform.liveOperations", "Avg Time")}</th>
                 <th className="pb-3 text-right">SLA Score</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
-              {data.managerPerformance.map((mgr) => (
-                <tr key={mgr.manager} className="hover:bg-stone-50/60 transition">
-                  <td className="py-3 font-semibold text-stone-800 flex items-center gap-2">
-                    <CheckCircle className="h-4 w-4 text-emerald-500" />
-                    {mgr.manager}
-                  </td>
-                  <td className="py-3 text-center text-stone-600">{mgr.ticketsHandled}</td>
-                  <td className="py-3 text-center text-stone-600">{mgr.complaintsHandled}</td>
-                  <td className="py-3 text-center font-medium text-stone-700">{mgr.avgResolutionTime} {t("common.status", "days")}</td>
-                  <td className="py-3 text-right">
-                    <span className="font-bold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full text-xs">
-                      {mgr.slaScore}%
-                    </span>
-                  </td>
-                </tr>
-              ))}
+              {data.managerPerformance.map((mgr) => {
+                let managerLabel = mgr.manager;
+                if (mgr.manager.includes('Tòa A') || mgr.manager.includes('Block A')) managerLabel = `${t('platform.buildingOverview', 'Block A')} ${t('platform.roles', 'Management')}`;
+                else if (mgr.manager.includes('Tòa B') || mgr.manager.includes('Block B')) managerLabel = `${t('platform.buildingOverview', 'Block B')} ${t('platform.roles', 'Management')}`;
+                else if (mgr.manager.includes('Tòa C') || mgr.manager.includes('Block C')) managerLabel = `${t('platform.buildingOverview', 'Block C')} ${t('platform.roles', 'Management')}`;
+                else if (mgr.manager.includes('Điện nước') || mgr.manager.includes('Technical')) managerLabel = t('platform.catMaintenance', 'Technical Services Team');
+
+                return (
+                  <tr key={mgr.manager} className="hover:bg-stone-50/60 transition">
+                    <td className="py-3 font-semibold text-stone-800 flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-emerald-500" />
+                      {managerLabel}
+                    </td>
+                    <td className="py-3 text-center text-stone-600">{mgr.ticketsHandled}</td>
+                    <td className="py-3 text-center text-stone-600">{mgr.complaintsHandled}</td>
+                    <td className="py-3 text-center font-medium text-stone-700">{mgr.avgResolutionTime} {t("student.processingTimeTitle", "days")}</td>
+                    <td className="py-3 text-right">
+                      <span className="font-bold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full text-xs">
+                        {mgr.slaScore}%
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -184,11 +184,16 @@ export function OperationsTab() {
             <div className="space-y-3">
               {data.statusDistribution.map((item) => {
                 const percentage = totalTickets > 0 ? Math.round((item.value / totalTickets) * 100) : 0;
+                let statusLabel = item.name;
+                if (item.name === 'Mở mới' || item.name === 'New') statusLabel = t('student.tabOpen', 'New');
+                else if (item.name === 'Đang xử lý' || item.name === 'In Progress') statusLabel = t('common.inProgress', 'In Progress');
+                else if (item.name === 'Đã giải quyết' || item.name === 'Resolved') statusLabel = t('common.completed', 'Resolved');
+
                 return (
                   <div key={item.name} className="flex items-center justify-between text-sm">
                     <div className="flex items-center gap-2">
                       <div className="h-3 w-3 rounded-full" style={{ backgroundColor: item.color }} />
-                      <span className="text-stone-600">{item.name}</span>
+                      <span className="text-stone-600">{statusLabel}</span>
                     </div>
                     <div className="text-right">
                       <span className="font-semibold text-stone-900">{item.value}</span>

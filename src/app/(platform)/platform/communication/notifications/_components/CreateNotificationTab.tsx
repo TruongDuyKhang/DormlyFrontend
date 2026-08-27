@@ -11,11 +11,14 @@ import { notificationTemplates } from './mockData';
 import { notificationService } from '@/services/notificationService';
 import { toast } from 'sonner';
 
+import { useLanguage } from '@/i18n/LanguageContext';
+
 export interface CreateNotificationTabRef {
   setFormFromTemplate: (template: NotificationTemplate) => void;
 }
 
 export const CreateNotificationTab = forwardRef<CreateNotificationTabRef>((_props, ref) => {
+  const { t } = useLanguage();
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
   const [priority, setPriority] = useState<NotificationPriority>('normal');
@@ -72,7 +75,7 @@ export const CreateNotificationTab = forwardRef<CreateNotificationTabRef>((_prop
         });
       }
 
-      toast.success('Đã phát thông báo thành công!');
+      toast.success(t('platform.notificationSent', 'Notification published successfully!'));
       setShowSuccess(true);
       setTimeout(() => {
         setShowSuccess(false);
@@ -86,7 +89,7 @@ export const CreateNotificationTab = forwardRef<CreateNotificationTabRef>((_prop
       }, 2000);
     } catch (err: any) {
       console.error('Failed to send notification:', err);
-      toast.error(err?.response?.data?.message || 'Không thể gửi thông báo. Vui lòng kiểm tra lại!');
+      toast.error(err?.response?.data?.message || t('platform.notificationFailed', 'Failed to send notification. Please check details!'));
     } finally {
       setIsSending(false);
     }

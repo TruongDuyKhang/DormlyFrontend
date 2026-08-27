@@ -12,6 +12,7 @@ import { TicketDetailModal } from './_components/TicketDetailModal';
 import { ticketService } from '@/services/ticketService';
 import { userService } from '@/services/userService';
 import { useAuth } from '@/app/(auth)/context/auth-context';
+import { useLanguage } from '@/i18n/LanguageContext';
 import type { TicketSummaryResponseDto, TicketDetailResponseDto } from '@/types/models';
 import { toast } from 'sonner';
 
@@ -177,6 +178,7 @@ function mapDetailDtoToTicket(dto: TicketDetailResponseDto): Ticket {
 }
 
 export default function TicketsPage() {
+  const { t } = useLanguage();
   const { user: authUser } = useAuth();
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -422,7 +424,7 @@ export default function TicketsPage() {
     try {
       const note = resolutionNote?.trim() || 'Đã hoàn thành xử lý công việc';
       await ticketService.updateStatus(ticketId, { status: 'RESOLVED', resolutionNote: note });
-      toast.success('Đã hoàn thành xử lý ticket thành công!');
+      toast.success(t('platform.ticketResolvedSuccess', 'Ticket marked as resolved successfully!'));
 
       setTickets((prev) =>
         prev.map((ticket) => {

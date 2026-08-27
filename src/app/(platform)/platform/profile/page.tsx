@@ -13,7 +13,10 @@ import { tokenService, decodeJWT } from '@/services/tokenService';
 import { userService } from '@/services/userService';
 import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 
+import { useLanguage } from '@/i18n/LanguageContext';
+
 export default function ProfilePage() {
+  const { t, language } = useLanguage();
   const [activeTab, setActiveTab] = useState<TabType>('info');
   const [isLoading, setIsLoading] = useState(true);
   const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -24,8 +27,8 @@ export default function ProfilePage() {
     phone: '0901234567',
     location: 'Hồ Chí Minh, Việt Nam',
     role: 'System Administrator',
-    joinDate: 'Tháng 8, 2026',
-    bio: 'Ban Quản trị Hệ thống Ký túc xá Sinh viên Dormly.',
+    joinDate: language === 'vi' ? 'Tháng 8, 2026' : 'August 2026',
+    bio: t('platform.adminBio', 'Dormly Residence Operational Management Team.'),
     avatar: '',
   });
 
@@ -71,8 +74,8 @@ export default function ProfilePage() {
 
       const createdAt = userData?.createdAt || sessionObj?.createdAt;
       const joinDate = createdAt
-        ? new Date(createdAt).toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })
-        : 'Tháng 8, 2026';
+        ? new Date(createdAt).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US', { month: 'long', year: 'numeric' })
+        : (language === 'vi' ? 'Tháng 8, 2026' : 'August 2026');
 
       setProfile({
         id: userId,
@@ -82,7 +85,7 @@ export default function ProfilePage() {
         location: 'Hồ Chí Minh, Việt Nam',
         role: fullRoleStr,
         joinDate,
-        bio: 'Ban Quản trị Hệ thống Ký túc xá Sinh viên Dormly.',
+        bio: t('platform.adminBio', 'Dormly Residence Operational Management Team.'),
         avatar,
         gender: userData?.gender || sessionObj?.gender,
         dateOfBirth: userData?.dateOfBirth || sessionObj?.dateOfBirth,
@@ -92,7 +95,7 @@ export default function ProfilePage() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [language, t]);
 
   useEffect(() => {
     loadProfile();
@@ -121,13 +124,13 @@ export default function ProfilePage() {
         avatar: updatedProfile.avatar,
       };
       localStorage.setItem('session.user', JSON.stringify(updated));
-      setFeedbackMessage({ type: 'success', text: 'Cập nhật thông tin tài khoản thành công!' });
+      setFeedbackMessage({ type: 'success', text: t('platform.profileUpdateSuccess', 'Profile updated successfully!') });
       setTimeout(() => setFeedbackMessage(null), 3500);
     } catch (err: any) {
       console.warn('Could not update admin user:', err);
       setFeedbackMessage({ 
         type: 'error', 
-        text: err?.response?.data?.message || 'Không thể lưu thay đổi trên máy chủ. Đã cập nhật tạm thời.' 
+        text: err?.response?.data?.message || t('platform.profileUpdateError', 'Failed to save changes to server. Updated locally.') 
       });
       setTimeout(() => setFeedbackMessage(null), 4000);
     }
@@ -174,7 +177,7 @@ export default function ProfilePage() {
         {isLoading ? (
           <div className="flex items-center justify-center py-24 gap-3 text-stone-500">
             <Loader2 className="h-5 w-5 animate-spin text-[#c3a26c]" />
-            <span>Đang tải thông tin tài khoản...</span>
+            <span>{t('common.loadingData', 'Loading account profile...')}</span>
           </div>
         ) : (
           <motion.div

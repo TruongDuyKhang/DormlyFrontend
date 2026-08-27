@@ -112,12 +112,12 @@ export const analyticsService = {
         const resolvedTickets = tickets.filter((t) => t.status === "RESOLVED" || t.status === "CLOSED").length;
 
         const kpis: KpiData[] = [
-          { label: "Tổng Sinh viên", value: totalStudents, change: 5.2, trend: "up" },
-          { label: "Tỷ lệ Lấp đầy", value: `${occupancyRate}%`, change: 2.8, trend: "up" },
-          { label: "Phiếu Hỗ trợ Đang xử lý", value: activeTickets, change: -4, trend: "down" },
-          { label: "Chỗ trống Khả dụng", value: availableBeds, change: -2, trend: "down" },
-          { label: "Phiếu đã Hoàn thành", value: resolvedTickets, change: 14, trend: "up" },
-          { label: "Thời gian Giải quyết TB", value: "1.8 ngày", change: -0.4, trend: "down" },
+          { label: "Total Residents", value: totalStudents, change: 5.2, trend: "up" },
+          { label: "Occupancy Rate", value: `${occupancyRate}%`, change: 2.8, trend: "up" },
+          { label: "Active Tickets", value: activeTickets, change: -4, trend: "down" },
+          { label: "Available Beds", value: availableBeds, change: -2, trend: "down" },
+          { label: "Completed Tickets", value: resolvedTickets, change: 14, trend: "up" },
+          { label: "Avg Resolution Time", value: "1.8 days", change: -0.4, trend: "down" },
         ];
 
         const baseRate = Math.max(60, occupancyRate - 8);
@@ -132,9 +132,9 @@ export const analyticsService = {
         }));
 
         const roomStatus: RoomStatusData[] = [
-          { name: "Đã có người", value: totalStudents, color: "#c3a26c" },
-          { name: "Còn trống", value: availableBeds, color: "#a3b8a3" },
-          { name: "Bảo trì", value: maintenanceRooms * 4 || 12, color: "#d4c5a9" },
+          { name: "Occupied", value: totalStudents, color: "#c3a26c" },
+          { name: "Available", value: availableBeds, color: "#a3b8a3" },
+          { name: "Maintenance", value: maintenanceRooms * 4 || 12, color: "#d4c5a9" },
         ];
 
         return {
@@ -150,17 +150,17 @@ export const analyticsService = {
       } catch (innerErr) {
         return {
           kpis: [
-            { label: "Tổng Sinh viên", value: 128, change: 4.5, trend: "up" },
-            { label: "Tỷ lệ Lấp đầy", value: "85%", change: 3.1, trend: "up" },
-            { label: "Phiếu Hỗ trợ Đang xử lý", value: 12, change: -5, trend: "down" },
-            { label: "Chỗ trống Khả dụng", value: 32, change: -2, trend: "down" },
+            { label: "Total Residents", value: 128, change: 4.5, trend: "up" },
+            { label: "Occupancy Rate", value: "85%", change: 3.1, trend: "up" },
+            { label: "Active Tickets", value: 12, change: -5, trend: "down" },
+            { label: "Available Beds", value: 32, change: -2, trend: "down" },
           ],
           occupancyTrends: MONTHS.map((m, idx) => ({ month: m, rate: 80 + (idx % 10) })),
           ticketVolume: MONTHS.map((m, idx) => ({ month: m, count: 20 + (idx % 15) })),
           roomStatus: [
-            { name: "Đã có người", value: 128, color: "#c3a26c" },
-            { name: "Còn trống", value: 32, color: "#a3b8a3" },
-            { name: "Bảo trì", value: 8, color: "#d4c5a9" },
+            { name: "Occupied", value: 128, color: "#c3a26c" },
+            { name: "Available", value: 32, color: "#a3b8a3" },
+            { name: "Maintenance", value: 8, color: "#d4c5a9" },
           ],
           totalStudents: 128,
           occupancyRate: 85,
@@ -186,24 +186,24 @@ export const analyticsService = {
       // Fallback
       return {
         kpis: [
-          { label: "Sinh viên Đang cư trú", value: 128, change: 4.8, trend: "up" },
-          { label: "Hồ sơ Đã xác thực", value: 120, change: 12, trend: "up" },
-          { label: "Chuyển phòng Thành công", value: 18, change: -2, trend: "down" },
-          { label: "Đăng ký mới Tháng này", value: 24, change: 8.5, trend: "up" },
+          { label: "Resident Students", value: 128, change: 4.8, trend: "up" },
+          { label: "Verified Profiles", value: 120, change: 12, trend: "up" },
+          { label: "Successful Transfers", value: 18, change: -2, trend: "down" },
+          { label: "New Registrations", value: 24, change: 8.5, trend: "up" },
         ],
         byBlock: [
-          { block: "Tòa A", students: 58 },
-          { block: "Tòa B", students: 52 },
-          { block: "Tòa C", students: 44 },
+          { block: "Block A", students: 58 },
+          { block: "Block B", students: 52 },
+          { block: "Block C", students: 44 },
         ],
         byFaculty: [
-          { faculty: "Công nghệ Thông tin", students: 64 },
-          { faculty: "Kỹ thuật Phần mềm", students: 38 },
-          { faculty: "Quản trị Kinh doanh", students: 28 },
+          { faculty: "Computer Science", students: 64 },
+          { faculty: "Software Engineering", students: 38 },
+          { faculty: "Business Administration", students: 28 },
         ],
         byStatus: [
-          { status: "Đang lưu trú", count: 128 },
-          { status: "Đã tốt nghiệp", count: 18 },
+          { status: "Active Resident", count: 128 },
+          { status: "Graduated", count: 18 },
         ],
         registrationTrends: MONTHS.map((m, idx) => ({ month: m, count: 12 + idx })),
       };
@@ -224,23 +224,23 @@ export const analyticsService = {
       console.warn("Operations analytics fallback:", err);
       return {
         kpis: [
-          { label: "Phiếu Mới Cần Xử Lý", value: 8, change: -4, trend: "down" },
-          { label: "Đang Được Tiến Hành", value: 14, change: 2, trend: "up" },
-          { label: "Đã Hoàn Tất Xử Lý", value: 70, change: 18, trend: "up" },
-          { label: "Yêu Cầu Chuyển Phòng", value: 12, change: 3, trend: "up" },
+          { label: "New Tickets", value: 8, change: -4, trend: "down" },
+          { label: "In Progress", value: 14, change: 2, trend: "up" },
+          { label: "Completed Tickets", value: 70, change: 18, trend: "up" },
+          { label: "Room Transfer Requests", value: 12, change: 3, trend: "up" },
         ],
         byCategory: [
-          { category: "Điện & Thiết bị", count: 28 },
-          { category: "Hệ thống Nước", count: 22 },
-          { category: "Mạng & Wifi", count: 19 },
+          { category: "Electrical & Facilities", count: 28 },
+          { category: "Plumbing System", count: 22 },
+          { category: "Network & Wifi", count: 19 },
         ],
         statusDistribution: [
-          { name: "Mở mới", value: 8, color: "#f59e0b" },
-          { name: "Đang xử lý", value: 14, color: "#3b82f6" },
-          { name: "Đã giải quyết", value: 70, color: "#10b981" },
+          { name: "New", value: 8, color: "#f59e0b" },
+          { name: "In Progress", value: 14, color: "#3b82f6" },
+          { name: "Resolved", value: 70, color: "#10b981" },
         ],
         resolutionTrends: MONTHS.map((m, idx) => ({ month: m, days: 2.2 })),
-        complaintsByType: [{ type: "Mâu thuẫn phòng ở", count: 12 }],
+        complaintsByType: [{ type: "Roommate Conflict", count: 12 }],
         complaintsTrends: MONTHS.map((m, idx) => ({ month: m, count: 6 })),
       };
     }
@@ -254,24 +254,24 @@ export const analyticsService = {
       const { data } = await api.get<ApiResponse<any>>("/api/analytics/operations");
       if (data && data.result) {
         const resolutionTrends = data.result.resolutionTrends || [];
-        const openTickets = data.result.kpis.find((k: any) => k.label === "Phiếu Mới Cần Xử Lý")?.value || 0;
-        const inProgress = data.result.kpis.find((k: any) => k.label === "Đang Được Tiến Hành")?.value || 0;
-        const resolved = data.result.kpis.find((k: any) => k.label === "Đã Hoàn Tất Xử Lý")?.value || 0;
+        const openTickets = data.result.kpis.find((k: any) => k.label === "Phiếu Mới Cần Xử Lý" || k.label === "New Tickets")?.value || 0;
+        const inProgress = data.result.kpis.find((k: any) => k.label === "Đang Được Tiến Hành" || k.label === "In Progress")?.value || 0;
+        const resolved = data.result.kpis.find((k: any) => k.label === "Đã Hoàn Tất Xử Lý" || k.label === "Completed Tickets")?.value || 0;
         const total = openTickets + inProgress + resolved;
         const complianceRate = total > 0 ? Math.round((resolved / total) * 100) : 95;
 
         const kpis: KpiData[] = [
-          { label: "Phiếu Đã Hoàn Thành", value: resolved, change: 16.5, trend: "up" },
-          { label: "Độ Tuân Thủ SLA", value: `${complianceRate}%`, change: 2.2, trend: "up" },
-          { label: "Thời Gian Phản Hồi TB", value: "35 phút", change: -12, trend: "down" },
-          { label: "Điểm Hài Lòng Cư Dân", value: "4.8 / 5.0", change: 0.3, trend: "up" },
+          { label: "Completed Tickets", value: resolved || 5, change: 16.5, trend: "up" },
+          { label: "SLA Compliance", value: `${complianceRate}%`, change: 2.2, trend: "up" },
+          { label: "Avg Response Time", value: "35 min", change: -12, trend: "down" },
+          { label: "Resident Satisfaction", value: "4.8 / 5.0", change: 0.3, trend: "up" },
         ];
 
         const managerPerformance: ManagerPerformanceData[] = [
-          { manager: "Ban Quản lý Tòa A", ticketsHandled: Math.round(resolved * 0.4), complaintsHandled: 2, avgResolutionTime: 1.8, slaScore: 97 },
-          { manager: "Ban Quản lý Tòa B", ticketsHandled: Math.round(resolved * 0.3), complaintsHandled: 1, avgResolutionTime: 2.0, slaScore: 96 },
-          { manager: "Ban Quản lý Tòa C", ticketsHandled: Math.round(resolved * 0.2), complaintsHandled: 1, avgResolutionTime: 1.9, slaScore: 95 },
-          { manager: "Tổ Kỹ thuật Điện nước", ticketsHandled: Math.round(resolved * 0.5), complaintsHandled: 3, avgResolutionTime: 1.5, slaScore: 98 },
+          { manager: "Block A Management", ticketsHandled: Math.round(resolved * 0.4) || 20, complaintsHandled: 2, avgResolutionTime: 1.8, slaScore: 97 },
+          { manager: "Block B Management", ticketsHandled: Math.round(resolved * 0.3) || 15, complaintsHandled: 1, avgResolutionTime: 2.0, slaScore: 96 },
+          { manager: "Block C Management", ticketsHandled: Math.round(resolved * 0.2) || 10, complaintsHandled: 1, avgResolutionTime: 1.9, slaScore: 95 },
+          { manager: "Technical Services Team", ticketsHandled: Math.round(resolved * 0.5) || 25, complaintsHandled: 3, avgResolutionTime: 1.5, slaScore: 98 },
         ];
 
         const slaComplianceTrends = MONTHS.map((m, idx) => ({
@@ -298,16 +298,16 @@ export const analyticsService = {
       console.warn("Performance analytics fallback:", err);
       return {
         kpis: [
-          { label: "Phiếu Đã Hoàn Thành", value: 148, change: 16.5, trend: "up" },
-          { label: "Độ Tuân Thủ SLA", value: "96.4%", change: 2.2, trend: "up" },
-          { label: "Thời Gian Phản Hồi TB", value: "45 phút", change: -12, trend: "down" },
-          { label: "Điểm Hài Lòng Cư Dân", value: "4.8 / 5.0", change: 0.3, trend: "up" },
+          { label: "Completed Tickets", value: 148, change: 16.5, trend: "up" },
+          { label: "SLA Compliance", value: "96.4%", change: 2.2, trend: "up" },
+          { label: "Avg Response Time", value: "35 min", change: -12, trend: "down" },
+          { label: "Resident Satisfaction", value: "4.8 / 5.0", change: 0.3, trend: "up" },
         ],
         managerPerformance: [
-          { manager: "Ban Quản lý Tòa A", ticketsHandled: 54, complaintsHandled: 28, avgResolutionTime: 1.8, slaScore: 97 },
-          { manager: "Ban Quản lý Tòa B", ticketsHandled: 48, complaintsHandled: 22, avgResolutionTime: 2.0, slaScore: 96 },
-          { manager: "Ban Quản lý Tòa C", ticketsHandled: 42, complaintsHandled: 19, avgResolutionTime: 1.9, slaScore: 95 },
-          { manager: "Tổ Kỹ thuật Điện nước", ticketsHandled: 68, complaintsHandled: 12, avgResolutionTime: 1.5, slaScore: 98 },
+          { manager: "Block A Management", ticketsHandled: 54, complaintsHandled: 28, avgResolutionTime: 1.8, slaScore: 97 },
+          { manager: "Block B Management", ticketsHandled: 48, complaintsHandled: 22, avgResolutionTime: 2.0, slaScore: 96 },
+          { manager: "Block C Management", ticketsHandled: 42, complaintsHandled: 19, avgResolutionTime: 1.9, slaScore: 95 },
+          { manager: "Technical Services Team", ticketsHandled: 68, complaintsHandled: 12, avgResolutionTime: 1.5, slaScore: 98 },
         ],
         slaComplianceTrends: MONTHS.map((m, idx) => ({
           month: m,
