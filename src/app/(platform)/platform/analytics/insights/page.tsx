@@ -59,25 +59,25 @@ export default function InsightsPage() {
               value="overview"
               className="rounded-lg px-4 py-2 text-sm font-medium transition-all data-[state=active]:bg-[#c3a26c] data-[state=active]:text-white data-[state=active]:shadow-sm"
             >
-              Overview
+              {t("platform.operationalInsights", "Overview")}
             </TabsTrigger>
             <TabsTrigger
               value="residents"
               className="rounded-lg px-4 py-2 text-sm font-medium transition-all data-[state=active]:bg-[#c3a26c] data-[state=active]:text-white data-[state=active]:shadow-sm"
             >
-              Residents
+              {t("platform.residents", "Residents")}
             </TabsTrigger>
             <TabsTrigger
               value="operations"
               className="rounded-lg px-4 py-2 text-sm font-medium transition-all data-[state=active]:bg-[#c3a26c] data-[state=active]:text-white data-[state=active]:shadow-sm"
             >
-              Operations
+              {t("platform.liveOperations", "Operations")}
             </TabsTrigger>
             <TabsTrigger
               value="performance"
               className="rounded-lg px-4 py-2 text-sm font-medium transition-all data-[state=active]:bg-[#c3a26c] data-[state=active]:text-white data-[state=active]:shadow-sm"
             >
-              Performance
+              {t("platform.commandCenter", "Performance")}
             </TabsTrigger>
           </TabsList>
 

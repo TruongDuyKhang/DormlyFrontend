@@ -13,6 +13,7 @@ import { roomAssignmentService } from '@/services/roomAssignmentService';
 import { userService } from '@/services/userService';
 import { studentProfileService } from '@/services/studentProfileService';
 import { toast } from 'sonner';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface DropdownOption {
   value: string;
@@ -90,6 +91,7 @@ function CustomDropdown({
 }
 
 export function RoomsTab() {
+  const { t } = useLanguage();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [floors, setFloors] = useState<Floor[]>([]);
@@ -566,9 +568,9 @@ export function RoomsTab() {
                     <DoorClosed className="h-5 w-5 text-[#c3a26c] group-hover:scale-110 transition-transform" />
                     <div>
                       <h4 className="font-semibold text-stone-800 group-hover:text-[#8f6d38] transition">
-                        Phòng {room.roomNumber}
+                        {t('student.myRoom', 'Room')} {room.roomNumber}
                       </h4>
-                      <span className="text-xs text-stone-500">{room.blockName} • Tầng {room.floorLevel}</span>
+                      <span className="text-xs text-stone-500">{room.blockName} • {t('platform.byBlock', 'Floor')} {room.floorLevel}</span>
                     </div>
                   </div>
                   <span
@@ -583,13 +585,13 @@ export function RoomsTab() {
 
                 <div className="space-y-1.5 text-xs text-stone-600 pt-1">
                   <div className="flex justify-between">
-                    <span>Loại phòng:</span>
+                    <span>{t('platform.totalRooms', 'Room Type')}:</span>
                     <span className="font-medium text-stone-800">{room.roomTypeName}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="flex items-center gap-1">
                       <Users className="h-3.5 w-3.5 text-stone-400" />
-                      Số người đang ở:
+                      {t('platform.occupancyRate', 'Occupants')}:
                     </span>
                     <span className={cn(
                       "font-bold px-2 py-0.5 rounded-md",
@@ -603,19 +605,19 @@ export function RoomsTab() {
                 <div className="flex justify-between items-center pt-2.5 border-t border-white/40">
                   <span className="text-[11px] text-[#8f6d38] font-medium flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <Eye className="h-3 w-3" />
-                    Xem cư dân ({room.occupants?.length || 0})
+                    {t('platform.residents', 'View Residents')} ({room.occupants?.length || 0})
                   </span>
                   <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                     <button
                       onClick={() => handleEdit(room)}
-                      title="Sửa phòng"
+                      title={t('common.edit', 'Edit Room')}
                       className="p-1.5 rounded-lg text-stone-500 hover:text-stone-800 hover:bg-white/80 transition"
                     >
                       <Edit className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => handleDeleteClick(room.id)}
-                      title="Xóa phòng"
+                      title={t('common.delete', 'Delete Room')}
                       className="p-1.5 rounded-lg text-stone-500 hover:text-red-600 hover:bg-white/80 transition"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

@@ -6,17 +6,12 @@ import { Calendar, ChevronDown, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DateRange } from './types';
 
+import { useLanguage } from '@/i18n/LanguageContext';
+
 interface DateRangeFilterProps {
   dateRange: DateRange;
   onChange: (range: DateRange) => void;
 }
-
-const presets = [
-  { label: 'Last 7 days', getValue: () => ({ from: subDays(new Date(), 7), to: new Date() }) },
-  { label: 'Last 30 days', getValue: () => ({ from: subDays(new Date(), 30), to: new Date() }) },
-  { label: 'Last 90 days', getValue: () => ({ from: subDays(new Date(), 90), to: new Date() }) },
-  { label: 'This year', getValue: () => ({ from: new Date(new Date().getFullYear(), 0, 1), to: new Date() }) },
-];
 
 function subDays(date: Date, days: number): Date {
   const result = new Date(date);
@@ -24,14 +19,22 @@ function subDays(date: Date, days: number): Date {
   return result;
 }
 
-function formatDate(date: Date): string {
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+function formatDate(date: Date, locale: string): string {
+  return date.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 export function DateRangeFilter({ dateRange, onChange }: DateRangeFilterProps) {
+  const { t, language } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const [tempRange, setTempRange] = useState<DateRange>(dateRange);
+
+  const presets = [
+    { label: t('common.all', 'Last 7 days'), getValue: () => ({ from: subDays(new Date(), 7), to: new Date() }) },
+    { label: t('common.all', 'Last 30 days'), getValue: () => ({ from: subDays(new Date(), 30), to: new Date() }) },
+    { label: t('common.all', 'Last 90 days'), getValue: () => ({ from: subDays(new Date(), 90), to: new Date() }) },
+    { label: t('common.all', 'This year'), getValue: () => ({ from: new Date(new Date().getFullYear(), 0, 1), to: new Date() }) },
+  ];
   
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -55,7 +58,8 @@ export function DateRangeFilter({ dateRange, onChange }: DateRangeFilterProps) {
     setIsOpen(false);
   };
   
-  const displayText = `${formatDate(dateRange.from)} - ${formatDate(dateRange.to)}`;
+  const localeStr = language === 'vi' ? 'vi-VN' : 'en-US';
+  const displayText = `${formatDate(dateRange.from, localeStr)} - ${formatDate(dateRange.to, localeStr)}`;
   
   return (
     <div ref={containerRef} className="relative">
@@ -74,7 +78,7 @@ export function DateRangeFilter({ dateRange, onChange }: DateRangeFilterProps) {
           <div className="p-4 space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-medium text-stone-500">From</label>
+                <label className="text-xs font-medium text-stone-500">{t("common.from", "From")}</label>
                 <input
                   type="date"
                   value={tempRange.from.toISOString().split('T')[0]}
@@ -83,7 +87,7 @@ export function DateRangeFilter({ dateRange, onChange }: DateRangeFilterProps) {
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-stone-500">To</label>
+                <label className="text-xs font-medium text-stone-500">{t("common.to", "To")}</label>
                 <input
                   type="date"
                   value={tempRange.to.toISOString().split('T')[0]}
@@ -110,13 +114,13 @@ export function DateRangeFilter({ dateRange, onChange }: DateRangeFilterProps) {
                 onClick={handleApply}
                 className="flex-1 rounded-lg bg-[#c3a26c] py-2 text-sm font-medium text-white hover:bg-[#b08f5a] transition"
               >
-                Apply
+                {t("common.confirm", "Apply")}
               </button>
               <button
                 onClick={() => setIsOpen(false)}
                 className="flex-1 rounded-lg border border-stone-200 py-2 text-sm font-medium text-stone-600 hover:bg-stone-50 transition"
               >
-                Cancel
+                {t("common.cancel", "Cancel")}
               </button>
             </div>
           </div>

@@ -11,8 +11,10 @@ import { buildingService } from '@/services/buildingService';
 import { roomAssignmentService } from '@/services/roomAssignmentService';
 import type { BuildingNodeResponseDto } from '@/types/models';
 import { toast } from 'sonner';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 export function BlocksTab() {
+  const { t } = useLanguage();
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -221,11 +223,11 @@ export function BlocksTab() {
   const getGenderLabel = (gender: string) => {
     switch (gender) {
       case 'male':
-        return 'Male Only';
+        return t('platform.roles', 'Male Only');
       case 'female':
-        return 'Female Only';
+        return t('platform.roles', 'Female Only');
       default:
-        return 'All Genders';
+        return t('common.all', 'All Genders');
     }
   };
 
@@ -255,7 +257,7 @@ export function BlocksTab() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-              {totalBlocks} Residence Blocks
+              {totalBlocks} {t('platform.buildingOverview', 'Residence Blocks')}
             </span>
             {isLoading && <Loader2 className="h-4 w-4 animate-spin text-[#c3a26c]" />}
           </div>
@@ -265,14 +267,14 @@ export function BlocksTab() {
               className="flex items-center gap-1.5 rounded-xl border border-white/60 bg-white/40 px-3 py-2 text-xs font-medium text-stone-700 hover:bg-white/60 transition"
             >
               <RefreshCw className={cn("h-3.5 w-3.5", isLoading && "animate-spin")} />
-              Sync API
+              {t('platform.refreshData', 'Sync API')}
             </button>
             <button
               onClick={handleAdd}
               className="flex items-center gap-2 rounded-xl bg-[#c3a26c] px-4 py-2 text-sm font-semibold text-white hover:bg-[#b08f5a] transition shadow-sm"
             >
               <Plus className="h-4 w-4" />
-              Add Block
+              {t('platform.byBlock', 'Add Block')}
             </button>
           </div>
         </div>
@@ -280,19 +282,19 @@ export function BlocksTab() {
         {/* Stats Summary */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="rounded-2xl border border-white/60 bg-white/35 backdrop-blur-sm p-4">
-            <p className="text-xs uppercase tracking-wider text-stone-500">Total Blocks</p>
+            <p className="text-xs uppercase tracking-wider text-stone-500">{t('platform.buildingOverview', 'Total Blocks')}</p>
             <p className="text-2xl font-semibold text-stone-800 mt-1">{totalBlocks}</p>
           </div>
           <div className="rounded-2xl border border-white/60 bg-white/35 backdrop-blur-sm p-4">
-            <p className="text-xs uppercase tracking-wider text-stone-500">Total Floors</p>
+            <p className="text-xs uppercase tracking-wider text-stone-500">{t('platform.byBlock', 'Total Floors')}</p>
             <p className="text-2xl font-semibold text-stone-800 mt-1">{totalFloors}</p>
           </div>
           <div className="rounded-2xl border border-white/60 bg-white/35 backdrop-blur-sm p-4">
-            <p className="text-xs uppercase tracking-wider text-stone-500">Total Rooms</p>
+            <p className="text-xs uppercase tracking-wider text-stone-500">{t('platform.totalRooms', 'Total Rooms')}</p>
             <p className="text-2xl font-semibold text-stone-800 mt-1">{totalRooms}</p>
           </div>
           <div className="rounded-2xl border border-white/60 bg-white/35 backdrop-blur-sm p-4">
-            <p className="text-xs uppercase tracking-wider text-stone-500">Overall Occupancy</p>
+            <p className="text-xs uppercase tracking-wider text-stone-500">{t('platform.occupancyRate', 'Overall Occupancy')}</p>
             <div className="flex items-baseline gap-2 mt-1">
               <p className="text-2xl font-semibold text-[#c3a26c]">
                 {totalOccupancyCount > 0 && totalOccupancy === 0 ? '< 1' : totalOccupancy}%

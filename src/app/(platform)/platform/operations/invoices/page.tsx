@@ -26,7 +26,7 @@ import { toast } from 'sonner';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 export default function AdminInvoicesPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [invoices, setInvoices] = useState<InvoiceResponseDto[]>([]);
   const [users, setUsers] = useState<UserResponseDto[]>([]);
   const [assignments, setAssignments] = useState<RoomAssignmentResponseDto[]>([]);
@@ -42,8 +42,41 @@ export default function AdminInvoicesPage() {
     feeCategory: 'ROOM_RENT',
     amount: 1500000,
     month: new Date().toISOString().slice(0, 7), // YYYY-MM
-    notes: 'Hóa đơn thanh toán định kỳ',
+    notes: '',
   });
+
+  const getFeeLabel = useCallback((cat?: string) => {
+    switch (cat) {
+      case 'ROOM_RENT':
+      case 'ROOM_FEE':
+        return t('platform.feeRoomRent', 'Room Fee');
+      case 'ELECTRICITY':
+        return t('platform.feeElectricity', 'Electricity Fee');
+      case 'WATER':
+        return t('platform.feeWater', 'Water Fee');
+      case 'INTERNET':
+        return t('platform.feeInternet', 'Internet Fee');
+      case 'SERVICE':
+        return t('platform.feeService', 'Service Fee');
+      case 'PENALTY':
+        return t('platform.feePenalty', 'Penalty Fee');
+      default:
+        return t('platform.feeOther', 'Other Fee');
+    }
+  }, [t]);
+
+  const getStatusLabel = useCallback((status?: string) => {
+    switch (status) {
+      case 'PAID':
+        return t('common.completed', 'PAID');
+      case 'OVERDUE':
+        return t('common.urgent', 'OVERDUE');
+      case 'CANCELLED':
+        return t('common.inactive', 'CANCELLED');
+      default:
+        return t('common.pending', 'PENDING');
+    }
+  }, [t]);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -80,12 +113,12 @@ export default function AdminInvoicesPage() {
   const handleCreateInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!invoiceForm.roomAssignmentId) {
-      toast.error('Vui lòng chọn sinh viên / phòng ở để phát hành hóa đơn!');
+      toast.error(t('platform.selectRoomResident', 'Please select a resident / room to issue invoice!'));
       return;
     }
     const parsedAmount = Number(invoiceForm.amount);
     if (!parsedAmount || isNaN(parsedAmount) || parsedAmount <= 0) {
-      toast.error('Số tiền hóa đơn phải lớn hơn 0 VND!');
+      toast.error(t('platform.invoiceAmount', 'Invoice amount must be greater than 0 VND!'));
       return;
     }
 
@@ -96,14 +129,14 @@ export default function AdminInvoicesPage() {
         feeCategory: invoiceForm.feeCategory as any,
         amount: parsedAmount,
         month: invoiceForm.month,
-        notes: invoiceForm.notes,
+        notes: invoiceForm.notes || t('platform.feeCategory', 'Monthly residence fee'),
       });
-      toast.success('Đã tạo và phát hành hóa đơn thành công!');
+      toast.success(t('platform.createInvoiceSuccess', 'Invoice created and issued successfully!'));
       setInvoices((prev) => [created, ...prev]);
       setIsCreateModalOpen(false);
     } catch (e: any) {
       console.error('Failed to create invoice:', e);
-      toast.error(e?.response?.data?.message || 'Tạo hóa đơn thất bại!');
+      toast.error(e?.response?.data?.message || t('common.cancel', 'Failed to create invoice!'));
     } finally {
       setIsSubmitting(false);
     }
@@ -112,13 +145,13 @@ export default function AdminInvoicesPage() {
   const handleMarkPaid = async (id: string) => {
     try {
       await invoiceService.payInvoice(id);
-      toast.success('Đã xác nhận thanh toán hóa đơn!');
+      toast.success(t('platform.markPaidSuccess', 'Invoice payment confirmed!'));
       setInvoices((prev) =>
         prev.map((inv) => (inv.id === id ? { ...inv, status: 'PAID' } : inv))
       );
     } catch (e: any) {
       console.error('Failed to pay invoice:', e);
-      toast.error('Xác nhận thanh toán thất bại!');
+      toast.error(t('common.cancel', 'Payment confirmation failed!'));
     }
   };
 
@@ -127,14 +160,21 @@ export default function AdminInvoicesPage() {
   const assignmentMap = new Map(assignments.map((a) => [a.id, a]));
 
   const filtered = invoices.filter((inv: any) => {
-    if (filterStatus !== 'ALL' && inv.status !== filterStatus) return false;
+    if (filterStatus !== 'ALL') {
+      if (filterStatus === 'UNPAID' && inv.status === 'PAID') return false;
+      if (filterStatus === 'PAID' && inv.status !== 'PAID') return false;
+    }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      const u = userMap.get(inv.userId);
+      const asg = assignmentMap.get(inv.roomAssignmentId);
+      const u = asg ? userMap.get(asg.userId) : null;
+      const sName = inv.studentName || u?.fullName || '';
+      const rName = inv.roomName || '';
       return (
         inv.notes?.toLowerCase().includes(q) ||
         inv.month?.toLowerCase().includes(q) ||
-        u?.fullName?.toLowerCase().includes(q) ||
+        sName.toLowerCase().includes(q) ||
+        rName.toLowerCase().includes(q) ||
         u?.email?.toLowerCase().includes(q)
       );
     }
@@ -146,6 +186,7 @@ export default function AdminInvoicesPage() {
     .filter((inv: any) => inv.status === 'PAID')
     .reduce((acc, inv: any) => acc + (inv.amount || 0), 0);
   const pendingCount = invoices.filter((inv: any) => inv.status !== 'PAID').length;
+  const numFormatLocale = language === 'vi' ? 'vi-VN' : 'en-US';
 
   return (
     <motion.div
@@ -164,13 +205,13 @@ export default function AdminInvoicesPage() {
           <div>
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/34 px-3 py-1.5 text-xs font-medium uppercase tracking-[0.22em] text-stone-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] backdrop-blur-xl">
               <Receipt className="h-3.5 w-3.5" />
-              Invoices & Financials
+              {t("platform.invoicesBilling", "Invoices & Financials")}
             </div>
             <h1 className="text-3xl font-semibold leading-[1.02] tracking-tight text-[#28241f] md:text-5xl">
-              Invoices & Billing
+              {t("platform.invoicesBilling", "Invoices & Billing")}
             </h1>
             <p className="mt-2 text-sm text-stone-600">
-              Manage room fees, utility bills, and payment records for residents.
+              {t("landing.heroSubtitle", "Manage room fees, utility bills, and payment records for residents.")}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -179,30 +220,36 @@ export default function AdminInvoicesPage() {
               className="flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white/70 px-3.5 py-2 text-xs font-medium text-stone-700 hover:bg-white transition shadow-sm"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-              Sync Data
+              {t("platform.refreshData", "Sync Data")}
             </button>
             <button
               onClick={() => setIsCreateModalOpen(true)}
               className="flex items-center gap-2 rounded-xl bg-[#c3a26c] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#b08f5a] transition"
             >
               <Plus className="h-4 w-4" />
-              Create Invoice
+              {t("platform.createInvoiceTitle", "Create Invoice")}
             </button>
           </div>
         </div>
 
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-white/60 bg-white/35 p-4 backdrop-blur-sm">
-            <p className="text-xs font-medium uppercase tracking-wider text-stone-500">Total Billed</p>
-            <p className="mt-1 text-2xl font-bold text-stone-900">{totalAmount.toLocaleString('vi-VN')} VND</p>
+            <p className="text-xs font-medium uppercase tracking-wider text-stone-500">
+              {t("student.monthlyRent", "Total Billed")}
+            </p>
+            <p className="mt-1 text-2xl font-bold text-stone-900">{totalAmount.toLocaleString(numFormatLocale)} VND</p>
           </div>
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 backdrop-blur-sm">
-            <p className="text-xs font-medium uppercase tracking-wider text-emerald-700">Total Paid</p>
-            <p className="mt-1 text-2xl font-bold text-emerald-900">{paidAmount.toLocaleString('vi-VN')} VND</p>
+            <p className="text-xs font-medium uppercase tracking-wider text-emerald-700">
+              {t("common.completed", "Total Paid")}
+            </p>
+            <p className="mt-1 text-2xl font-bold text-emerald-900">{paidAmount.toLocaleString(numFormatLocale)} VND</p>
           </div>
           <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 backdrop-blur-sm">
-            <p className="text-xs font-medium uppercase tracking-wider text-amber-700">Pending Invoices</p>
-            <p className="mt-1 text-2xl font-bold text-amber-900">{pendingCount} Unpaid</p>
+            <p className="text-xs font-medium uppercase tracking-wider text-amber-700">
+              {t("common.pending", "Pending Invoices")}
+            </p>
+            <p className="mt-1 text-2xl font-bold text-amber-900">{pendingCount} {t("common.pending", "Unpaid")}</p>
           </div>
         </div>
 
@@ -211,7 +258,7 @@ export default function AdminInvoicesPage() {
             <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
             <input
               type="text"
-              placeholder="Search by student name, month, notes..."
+              placeholder={t("student.searchRequests", "Search by student name, room, month, notes...")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full rounded-xl border border-white/60 bg-white/40 pl-9 pr-4 py-2 text-xs backdrop-blur-sm focus:border-[#c3a26c] focus:outline-none"
@@ -219,18 +266,22 @@ export default function AdminInvoicesPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            {['ALL', 'UNPAID', 'PAID'].map((st) => (
+            {[
+              { key: 'ALL', label: t('common.all', 'ALL') },
+              { key: 'UNPAID', label: t('common.pending', 'UNPAID') },
+              { key: 'PAID', label: t('common.completed', 'PAID') },
+            ].map((st) => (
               <button
-                key={st}
-                onClick={() => setFilterStatus(st)}
+                key={st.key}
+                onClick={() => setFilterStatus(st.key)}
                 className={cn(
                   'rounded-xl px-3 py-1.5 text-xs font-semibold uppercase tracking-wider transition',
-                  filterStatus === st
+                  filterStatus === st.key
                     ? 'bg-[#c3a26c] text-white shadow-sm'
                     : 'bg-white/40 text-stone-600 hover:bg-white/60'
                 )}
               >
-                {st}
+                {st.label}
               </button>
             ))}
           </div>
@@ -239,18 +290,26 @@ export default function AdminInvoicesPage() {
         {isLoading ? (
           <div className="flex items-center justify-center p-12 text-stone-500">
             <Loader2 className="h-6 w-6 animate-spin mr-2" />
-            Loading invoices...
+            {t("common.loading", "Loading invoices...")}
           </div>
         ) : filtered.length === 0 ? (
           <div className="rounded-2xl border border-white/60 bg-white/20 p-12 text-center text-sm text-stone-500">
-            No invoices found.
+            {t("common.systemNormal", "No invoices found.")}
           </div>
         ) : (
           <div className="space-y-3">
             {filtered.map((inv: any) => {
-              const u = userMap.get(inv.userId);
               const asg = assignmentMap.get(inv.roomAssignmentId);
-              const roomNode = asg ? nodeMap.get(asg.roomNodeId) : null;
+              const u = asg ? userMap.get(asg.userId) : null;
+              const rNode = asg ? nodeMap.get(asg.roomNodeId) : null;
+              const fNode = rNode?.parentId ? nodeMap.get(rNode.parentId) : null;
+              const bNode = fNode?.parentId ? nodeMap.get(fNode.parentId) : null;
+
+              const studentName = inv.studentName || inv.userName || u?.fullName || t('student.studentPortal', 'Student Resident');
+              const roomName = inv.roomName || rNode?.name || t('student.myRoom', 'Dorm Room');
+              const blockName = inv.blockName || bNode?.name || '';
+              const roomDisplay = blockName ? `${t('student.myRoom', 'Room')} ${roomName} (${blockName})` : `${t('student.myRoom', 'Room')} ${roomName}`;
+
               const isPaid = inv.status === 'PAID';
 
               return (
@@ -267,24 +326,24 @@ export default function AdminInvoicesPage() {
                     </div>
                     <div>
                       <h3 className="font-semibold text-stone-900">
-                        Phòng {roomNode?.name || 'Ký túc xá'} &bull; Cư dân: {u?.fullName || 'Sinh viên'} &bull; {inv.month || 'Tháng thanh toán'}
+                        {roomDisplay} &bull; {t('platform.residents', 'Resident')}: {studentName} &bull; {inv.month ? `${t('platform.paymentMonth', 'Month')} ${inv.month}` : ''}
                       </h3>
                       <p className="text-xs text-stone-500 mt-0.5">
-                        Loại phí: {inv.feeCategory || 'ROOM_RENT'} &bull; {inv.notes || 'Hóa đơn ký túc xá'}
+                        {t('platform.feeCategory', 'Fee Category')}: {getFeeLabel(inv.feeCategory)} &bull; {inv.notes || t('platform.feeCategory', 'Residence Invoice')}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-4">
                     <div className="text-right">
-                      <p className="font-bold text-stone-900">{Number(inv.amount || 0).toLocaleString('vi-VN')} VND</p>
+                      <p className="font-bold text-stone-900">{Number(inv.amount || 0).toLocaleString(numFormatLocale)} VND</p>
                       <span
                         className={cn(
                           'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider',
                           isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
                         )}
                       >
-                        {inv.status || 'UNPAID'}
+                        {getStatusLabel(inv.status)}
                       </span>
                     </div>
 
@@ -294,7 +353,7 @@ export default function AdminInvoicesPage() {
                         className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition shadow-sm"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        Mark Paid
+                        {t('platform.markPaid', 'Mark Paid')}
                       </button>
                     )}
                   </div>
@@ -342,7 +401,7 @@ export default function AdminInvoicesPage() {
                   </select>
                 ) : (
                   <p className="text-xs text-amber-600 font-medium p-2 bg-amber-50 rounded-xl border border-amber-200">
-                    No active student contracts found to issue invoices.
+                    {t("common.systemNormal", "No active student contracts found to issue invoices.")}
                   </p>
                 )}
               </div>
@@ -355,11 +414,12 @@ export default function AdminInvoicesPage() {
                     onChange={(e) => setInvoiceForm({ ...invoiceForm, feeCategory: e.target.value })}
                     className="w-full rounded-xl border border-stone-300 p-2.5 text-sm focus:border-[#c3a26c] focus:outline-none"
                   >
-                    <option value="ROOM_RENT">Room Rent (ROOM_RENT)</option>
-                    <option value="ELECTRICITY">Electricity (ELECTRICITY)</option>
-                    <option value="WATER">Water (WATER)</option>
-                    <option value="SERVICE">Service Fee (SERVICE)</option>
-                    <option value="OTHER">Other (OTHER)</option>
+                    <option value="ROOM_RENT">{t("platform.feeRoomRent", "Room Fee (ROOM_RENT)")}</option>
+                    <option value="ELECTRICITY">{t("platform.feeElectricity", "Electricity (ELECTRICITY)")}</option>
+                    <option value="WATER">{t("platform.feeWater", "Water (WATER)")}</option>
+                    <option value="INTERNET">{t("platform.feeInternet", "Internet (INTERNET)")}</option>
+                    <option value="SERVICE">{t("platform.feeService", "Service Fee (SERVICE)")}</option>
+                    <option value="OTHER">{t("platform.feeOther", "Other (OTHER)")}</option>
                   </select>
                 </div>
                 <div>
@@ -393,7 +453,7 @@ export default function AdminInvoicesPage() {
                   rows={2}
                   value={invoiceForm.notes}
                   onChange={(e) => setInvoiceForm({ ...invoiceForm, notes: e.target.value })}
-                  placeholder="Enter invoice details..."
+                  placeholder={t("platform.invoiceNotes", "Enter invoice details...")}
                   className="w-full rounded-xl border border-stone-300 p-2.5 text-sm focus:border-[#c3a26c] focus:outline-none"
                 />
               </div>

@@ -6,6 +6,7 @@ import { X, DoorClosed, User, GraduationCap, Calendar, Mail, Phone, ShieldCheck,
 import { Room } from './types';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { useLanguage } from '@/i18n/LanguageContext';
 
 interface RoomOccupantsModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export function RoomOccupantsModal({
   onClose,
   onEdit,
 }: RoomOccupantsModalProps) {
+  const { t } = useLanguage();
   if (!isOpen || !room) return null;
 
   const occupants = room.occupants || [];
@@ -49,7 +51,7 @@ export function RoomOccupantsModal({
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-xl font-bold text-stone-900">Phòng {room.roomNumber}</h3>
+                  <h3 className="text-xl font-bold text-stone-900">{t('student.myRoom', 'Room')} {room.roomNumber}</h3>
                   <span
                     className={cn(
                       'px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider',
@@ -64,7 +66,7 @@ export function RoomOccupantsModal({
                   </span>
                 </div>
                 <p className="text-xs text-stone-500 mt-0.5">
-                  {room.blockName} • Tầng {room.floorLevel} • Loại phòng: {room.roomTypeName}
+                  {room.blockName} • {t('platform.byBlock', 'Floor')} {room.floorLevel} • {t('platform.totalRooms', 'Type')}: {room.roomTypeName}
                 </p>
               </div>
             </div>
@@ -79,18 +81,18 @@ export function RoomOccupantsModal({
           {/* Quick Metrics */}
           <div className="grid grid-cols-3 gap-3 my-5">
             <div className="rounded-2xl border border-white/60 bg-white/50 p-3.5 text-center">
-              <p className="text-xs text-stone-500">Sức chứa</p>
-              <p className="text-xl font-bold text-stone-900">{room.capacity} chỗ</p>
+              <p className="text-xs text-stone-500">{t('platform.availableRooms', 'Capacity')}</p>
+              <p className="text-xl font-bold text-stone-900">{room.capacity} {t('student.utilities', 'beds')}</p>
             </div>
             <div className="rounded-2xl border border-white/60 bg-white/50 p-3.5 text-center">
-              <p className="text-xs text-stone-500">Đang ở</p>
+              <p className="text-xs text-stone-500">{t('platform.occupancyRate', 'Occupied')}</p>
               <p className="text-xl font-bold text-[#8f6d38]">
                 {room.currentOccupants}/{room.capacity}
               </p>
             </div>
             <div className="rounded-2xl border border-white/60 bg-white/50 p-3.5 text-center">
-              <p className="text-xs text-stone-500">Chỗ trống</p>
-              <p className="text-xl font-bold text-emerald-700">{emptyBeds} chỗ</p>
+              <p className="text-xs text-stone-500">{t('platform.availableRooms', 'Available')}</p>
+              <p className="text-xl font-bold text-emerald-700">{emptyBeds} {t('student.utilities', 'beds')}</p>
             </div>
           </div>
 
@@ -98,13 +100,13 @@ export function RoomOccupantsModal({
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-semibold uppercase tracking-wider text-stone-700">
-                Danh sách Sinh viên đang ở ({occupants.length})
+                {t('platform.residents', 'Resident Students')} ({occupants.length})
               </h4>
               <Link
                 href="/platform/residents/assignments"
                 className="text-xs font-semibold text-[#8f6d38] hover:underline flex items-center gap-1"
               >
-                Quản lý phân phòng
+                {t('platform.allocateRoom', 'Manage room assignments')}
                 <ArrowRight className="h-3 w-3" />
               </Link>
             </div>
@@ -112,9 +114,9 @@ export function RoomOccupantsModal({
             {occupants.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-stone-300 py-10 text-center text-stone-500 bg-white/30">
                 <User className="mx-auto h-8 w-8 text-stone-400 mb-2" />
-                <p className="text-sm font-medium">Chưa có sinh viên nào được phân vào phòng này.</p>
+                <p className="text-sm font-medium">{t('common.systemNormal', 'No residents assigned to this room yet.')}</p>
                 <p className="text-xs text-stone-400 mt-1">
-                  Số lượng người hiện tại: 0/{room.capacity} chỗ trống.
+                  {t('platform.availableRooms', 'Available capacity')}: 0/{room.capacity} {t('student.utilities', 'beds')}.
                 </p>
               </div>
             ) : (
@@ -130,7 +132,7 @@ export function RoomOccupantsModal({
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <p className="text-sm font-bold text-stone-900">{occ.name || 'Sinh viên'}</p>
+                          <p className="text-sm font-bold text-stone-900">{occ.name || t('student.studentPortal', 'Student Resident')}</p>
                           {occ.studentCode && (
                             <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-semibold text-stone-600">
                               {occ.studentCode}
@@ -168,7 +170,7 @@ export function RoomOccupantsModal({
                       {occ.startDate && (
                         <p className="text-[10px] text-stone-400 mt-1 flex items-center gap-1">
                           <Calendar className="h-3 w-3" />
-                          Từ: {new Date(occ.startDate).toLocaleDateString('vi-VN')}
+                          {t('common.from', 'From')}: {new Date(occ.startDate).toLocaleDateString()}
                         </p>
                       )}
                     </div>
@@ -185,7 +187,7 @@ export function RoomOccupantsModal({
               onClick={onClose}
               className="rounded-xl border border-stone-300 bg-white/60 px-4 py-2 text-sm font-medium text-stone-700 hover:bg-white transition"
             >
-              Đóng
+              {t('common.cancel', 'Close')}
             </button>
             {onEdit && (
               <button
@@ -196,7 +198,7 @@ export function RoomOccupantsModal({
                 }}
                 className="rounded-xl bg-[#c3a26c] px-4 py-2 text-sm font-semibold text-white hover:bg-[#b08f5a] transition"
               >
-                Chỉnh sửa phòng
+                {t('common.edit', 'Edit Room')}
               </button>
             )}
           </div>
