@@ -1,6 +1,7 @@
 "use client";
 
-import { CheckCircle2, Circle, XCircle } from "lucide-react";
+import { CheckCircle2, Circle, RotateCcw, XCircle } from "lucide-react";
+import { formatCloseReason, formatTicketDateTime } from "@/lib/ticketUtils";
 import type { TicketDetail } from "../types/ticket";
 
 interface RequestTimelineProps {
@@ -11,25 +12,61 @@ export function RequestTimeline({ ticket }: RequestTimelineProps) {
   const settled = ["RESOLVED", "CLOSED", "REJECTED"].includes(ticket.status);
 
   const steps = [
-    { key: "created", title: "Request Submitted", date: ticket.createdAt as string | null, active: true },
+    {
+      key: "created",
+      title: "Đã gửi yêu cầu",
+      date: ticket.createdAt as string | null,
+      active: true,
+    },
     {
       key: "progress",
-      title: "In Progress",
-      date: null as string | null,
-      active: ["IN_PROGRESS", "RESOLVED", "CLOSED", "REJECTED"].includes(ticket.status),
+      title:
+        ticket.cycleNo && ticket.cycleNo > 1
+          ? `Đang xử lý (Chu kỳ #${ticket.cycleNo})`
+          : "Đang xử lý",
+      date: ticket.firstResponseAt ?? null,
+      active: ["IN_PROGRESS", "RESOLVED", "CLOSED", "REJECTED"].includes(
+        ticket.status
+      ),
     },
     settled
       ? {
           key: "resolved",
-          title: ticket.status === "REJECTED" ? "Rejected" : "Resolved",
-          date: ticket.resolvedAt,
+          title: ticket.status === "REJECTED" ? "Đã từ chối" : "Đã xử lý",
+          date: ticket.latestResolvedAt ?? ticket.resolvedAt,
           active: true,
           note: ticket.resolutionNote,
           rejected: ticket.status === "REJECTED",
         }
       : null,
     ticket.status === "CLOSED"
-      ? { key: "closed", title: "Closed", date: ticket.closedAt, active: true }
+      ? {
+          key: "closed",
+          title: "Đã đóng phiếu",
+          date: ticket.closedAt,
+          active: true,
+          note: ticket.closeReason ? formatCloseReason(ticket.closeReason) : null,
+        }
+      : null,
+    ticket.reopenRequest
+      ? {
+          key: "reopen",
+          title:
+            ticket.reopenRequest.status === "PENDING"
+              ? "Yêu cầu mở lại — chờ xét duyệt"
+              : ticket.reopenRequest.status === "APPROVED"
+              ? "Yêu cầu mở lại đã được phê duyệt"
+              : "Yêu cầu mở lại bị từ chối",
+          date:
+            ticket.reopenRequest.reviewedAt ?? ticket.reopenRequest.requestedAt,
+          active: true,
+          note:
+            ticket.reopenRequest.reviewNote ??
+            ticket.reopenRequest.decisionReason ??
+            ticket.reopenRequest.reason,
+          rejected: ticket.reopenRequest.status === "REJECTED",
+          reopen: true,
+        }
       : null,
   ].filter(Boolean) as {
     key: string;
@@ -38,6 +75,7 @@ export function RequestTimeline({ ticket }: RequestTimelineProps) {
     active: boolean;
     note?: string | null;
     rejected?: boolean;
+    reopen?: boolean;
   }[];
 
   return (
@@ -48,21 +86,36 @@ export function RequestTimeline({ ticket }: RequestTimelineProps) {
           <div key={step.key} className="relative flex gap-4">
             <div
               className={`relative z-10 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-white border-2 ${
-                step.rejected ? "border-red-500" : "border-[#9d7443]"
+                step.rejected
+                  ? "border-red-500"
+                  : step.active
+                  ? "border-[#9d7443]"
+                  : "border-stone-300"
               }`}
             >
               {step.rejected ? (
                 <XCircle className="h-4 w-4 text-red-500" />
+              ) : step.reopen ? (
+                <RotateCcw className="h-4 w-4 text-[#9d7443]" />
               ) : idx === steps.length - 1 ? (
                 <CheckCircle2 className="h-4 w-4 text-[#9d7443]" />
               ) : (
-                <Circle className="h-4 w-4 text-[#9d7443]" fill="#9d7443" />
+                <Circle
+                  className="h-4 w-4 text-[#9d7443]"
+                  fill={step.active ? "#9d7443" : "none"}
+                />
               )}
             </div>
-            <div className="flex-1 pb-4">
+            <div className="flex-1 pb-2">
               <p className="text-sm font-medium text-stone-900">{step.title}</p>
-              {step.date && <p className="mt-1 text-xs text-stone-500">{new Date(step.date).toLocaleString()}</p>}
-              {step.note && <p className="mt-2 text-sm text-stone-600">{step.note}</p>}
+              {step.date && (
+                <p className="mt-1 text-xs text-stone-500">
+                  {formatTicketDateTime(step.date)}
+                </p>
+              )}
+              {step.note && (
+                <p className="mt-1.5 text-sm text-stone-600">{step.note}</p>
+              )}
             </div>
           </div>
         ))}

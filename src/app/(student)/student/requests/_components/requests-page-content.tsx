@@ -1,7 +1,7 @@
 // app/requests/_components/requests-page-content.tsx
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { RequestCard } from "./request-card";
@@ -29,20 +29,21 @@ export function RequestsPageContent() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
+  const ticketIdFromUrl = searchParams.get("ticketId");
+  const activeTicketId = selectedTicketId ?? ticketIdFromUrl;
 
-  const { tickets, loading, error, createTicket } = useTickets();
+  const { tickets, loading, error, refetch, createTicket } = useTickets();
   const {
     ticket: selectedTicket,
     loading: isDetailLoading,
+    actionLoading: isActionLoading,
     addComment,
-  } = useTicketDetail(selectedTicketId);
-
-  useEffect(() => {
-    const ticketIdFromUrl = searchParams.get("ticketId");
-    if (ticketIdFromUrl) {
-      setSelectedTicketId(ticketIdFromUrl);
-    }
-  }, [searchParams]);
+    confirmTicket,
+    requestRework,
+    submitReopenRequest,
+  } = useTicketDetail(activeTicketId, {
+    onTicketMutated: refetch,
+  });
 
   const handleCloseDetail = () => {
     setSelectedTicketId(null);
@@ -178,10 +179,14 @@ export function RequestsPageContent() {
 
       <RequestDetailModal
         ticket={selectedTicket}
-        isOpen={!!selectedTicketId}
+        isOpen={!!activeTicketId}
         isLoading={isDetailLoading}
+        isActionLoading={isActionLoading}
         onClose={handleCloseDetail}
         onAddComment={(body, files) => addComment({ body }, files)}
+        onConfirmTicket={confirmTicket}
+        onRequestRework={requestRework}
+        onSubmitReopen={submitReopenRequest}
       />
     </div>
   );

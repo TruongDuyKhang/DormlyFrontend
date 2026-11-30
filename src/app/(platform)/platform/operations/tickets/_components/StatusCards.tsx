@@ -101,6 +101,7 @@ export function StatusCards({ tickets, selectedStatus, onStatusClick }: StatusCa
     if (status === 'overdue') {
       return tickets.filter(t => 
         t.status !== 'done' && 
+        t.status !== 'closed' &&
         t.status !== 'rejected' && 
         t.deadline && 
         new Date(t.deadline) < new Date()

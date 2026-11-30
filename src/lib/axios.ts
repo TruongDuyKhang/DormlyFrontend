@@ -49,31 +49,36 @@ apiWithFile.interceptors.request.use((config) => {
   return config;
 });
 
-// Response interceptor handling token refresh on 401
-api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-    const isAuthPath = PUBLIC_API_PATHS.some((p) => originalRequest?.url?.includes(p));
+// Shared response interceptor handling token refresh on 401
+const attachRefreshInterceptor = (instance: typeof api) => {
+  instance.interceptors.response.use(
+    (response) => response,
+    async (error) => {
+      const originalRequest = error.config;
+      const isAuthPath = PUBLIC_API_PATHS.some((p) => originalRequest?.url?.includes(p));
 
-    if (error.response?.status === 401 && !originalRequest._retry && !isAuthPath) {
-      originalRequest._retry = true;
+      if (error.response?.status === 401 && !originalRequest?._retry && !isAuthPath) {
+        originalRequest._retry = true;
 
-      try {
-        const newToken = await refreshTokenService.refreshAccessToken();
-        originalRequest.headers.Authorization = `Bearer ${newToken}`;
-        return api(originalRequest);
-      } catch (refreshError) {
-        tokenService.clearAccessToken();
-        localStorage.removeItem("session.user");
-        localStorage.removeItem("user");
-        if (typeof window !== "undefined") {
-          window.location.replace("/login?expired=1");
+        try {
+          const newToken = await refreshTokenService.refreshAccessToken();
+          originalRequest.headers.Authorization = `Bearer ${newToken}`;
+          return instance(originalRequest);
+        } catch (refreshError) {
+          tokenService.clearAccessToken();
+          localStorage.removeItem("session.user");
+          localStorage.removeItem("user");
+          if (typeof window !== "undefined") {
+            window.location.replace("/login?expired=1");
+          }
+          return Promise.reject(refreshError);
         }
-        return Promise.reject(refreshError);
       }
-    }
 
-    return Promise.reject(error);
-  }
-);
+      return Promise.reject(error);
+    }
+  );
+};
+
+attachRefreshInterceptor(api);
+attachRefreshInterceptor(apiWithFile);

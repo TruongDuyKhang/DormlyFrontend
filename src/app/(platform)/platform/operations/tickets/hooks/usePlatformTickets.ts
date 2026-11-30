@@ -1,0 +1,334 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { ticketService } from '@/services/ticketService';
+import { userService } from '@/services/userService';
+import {
+  isTicketConflictError,
+  mapTicketErrorMessage,
+  TICKET_CONFLICT_RELOAD_MESSAGE,
+} from '@/lib/ticketErrors';
+import type { TicketPriority as BackendPriority, UserResponseDto } from '@/types/models';
+import type { Ticket, TicketPriority } from '../_components/types';
+import { mapDetailDtoToTicket, mapSummaryDtoToTicket } from '../utils/ticketMappers';
+
+interface UsePlatformTicketsOptions {
+  onMutated?: () => void;
+}
+
+export function usePlatformTickets(options?: UsePlatformTicketsOptions) {
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
+  const [usersList, setUsersList] = useState<UserResponseDto[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isDetailLoading, setIsDetailLoading] = useState(false);
+  const [isActionLoading, setIsActionLoading] = useState(false);
+
+  const onMutated = options?.onMutated;
+
+  const loadTickets = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const [pageResult, allUsers] = await Promise.allSettled([
+        ticketService.listTickets({ size: 100 }),
+        userService.list(),
+      ]);
+
+      if (pageResult.status === 'fulfilled' && pageResult.value?.content) {
+        setTickets(pageResult.value.content.map(mapSummaryDtoToTicket));
+      } else if (pageResult.status === 'rejected') {
+        toast.error(
+          mapTicketErrorMessage(pageResult.reason, 'Không tải được danh sách phiếu hỗ trợ.')
+        );
+      }
+
+      if (allUsers.status === 'fulfilled' && allUsers.value) {
+        setUsersList(allUsers.value);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadTickets();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadTickets]);
+
+  const fetchTicketDetail = useCallback(async (ticketId: string) => {
+    setIsDetailLoading(true);
+    try {
+      const dto = await ticketService.getTicketDetail(ticketId);
+      const mapped = mapDetailDtoToTicket(dto);
+      setSelectedTicket(mapped);
+      setTickets((prev) =>
+        prev.map((item) => (item.id === ticketId ? { ...item, ...mapped } : item))
+      );
+      return mapped;
+    } catch (err) {
+      toast.error(mapTicketErrorMessage(err, 'Không tải được chi tiết phiếu hỗ trợ.'));
+      return null;
+    } finally {
+      setIsDetailLoading(false);
+    }
+  }, []);
+
+  const syncAfterMutation = useCallback(
+    (updated: Ticket) => {
+      setSelectedTicket(updated);
+      setTickets((prev) =>
+        prev.some((t) => t.id === updated.id)
+          ? prev.map((t) => (t.id === updated.id ? { ...t, ...updated } : t))
+          : [updated, ...prev]
+      );
+      onMutated?.();
+    },
+    [onMutated]
+  );
+
+  const handleCommandError = useCallback(
+    async (ticketId: string, err: unknown, fallback: string) => {
+      if (isTicketConflictError(err)) {
+        toast.warning(TICKET_CONFLICT_RELOAD_MESSAGE);
+        await fetchTicketDetail(ticketId);
+        await loadTickets();
+        onMutated?.();
+        return;
+      }
+      toast.error(mapTicketErrorMessage(err, fallback));
+    },
+    [fetchTicketDetail, loadTickets, onMutated]
+  );
+
+  const claimTicket = useCallback(
+    async (ticketId: string, expectedVersion: number) => {
+      setIsActionLoading(true);
+      try {
+        const dto = await ticketService.claimTicket(ticketId, { expectedVersion });
+        const mapped = mapDetailDtoToTicket(dto);
+        syncAfterMutation(mapped);
+        toast.success('Đã nhận xử lý phiếu hỗ trợ.');
+        return mapped;
+      } catch (err) {
+        await handleCommandError(ticketId, err, 'Không thể nhận xử lý phiếu.');
+        return null;
+      } finally {
+        setIsActionLoading(false);
+      }
+    },
+    [syncAfterMutation, handleCommandError]
+  );
+
+  const startTicket = useCallback(
+    async (ticketId: string, expectedVersion: number, note: string) => {
+      setIsActionLoading(true);
+      try {
+        const dto = await ticketService.startTicket(ticketId, {
+          expectedVersion,
+          note,
+        });
+        const mapped = mapDetailDtoToTicket(dto);
+        syncAfterMutation(mapped);
+        toast.success('Đã bắt đầu xử lý phiếu hỗ trợ.');
+        return mapped;
+      } catch (err) {
+        await handleCommandError(ticketId, err, 'Không thể bắt đầu xử lý phiếu.');
+        return null;
+      } finally {
+        setIsActionLoading(false);
+      }
+    },
+    [syncAfterMutation, handleCommandError]
+  );
+
+  const resolveTicket = useCallback(
+    async (
+      ticketId: string,
+      expectedVersion: number,
+      note: string,
+      files: File[] = []
+    ) => {
+      setIsActionLoading(true);
+      try {
+        const dto = await ticketService.resolveTicket(
+          ticketId,
+          { expectedVersion, note },
+          files
+        );
+        const mapped = mapDetailDtoToTicket(dto);
+        syncAfterMutation(mapped);
+        toast.success('Đã hoàn tất xử lý phiếu. Chờ sinh viên xác nhận trong 72 giờ.');
+        return mapped;
+      } catch (err) {
+        await handleCommandError(ticketId, err, 'Không thể hoàn tất xử lý phiếu.');
+        return null;
+      } finally {
+        setIsActionLoading(false);
+      }
+    },
+    [syncAfterMutation, handleCommandError]
+  );
+
+  const rejectTicket = useCallback(
+    async (ticketId: string, expectedVersion: number, reason: string) => {
+      setIsActionLoading(true);
+      try {
+        const dto = await ticketService.updateStatus(ticketId, {
+          status: 'REJECTED',
+          expectedVersion,
+          reason,
+          resolutionNote: reason,
+        });
+        const mapped = mapDetailDtoToTicket(dto);
+        syncAfterMutation(mapped);
+        toast.success('Đã từ chối phiếu hỗ trợ.');
+        return mapped;
+      } catch (err) {
+        await handleCommandError(ticketId, err, 'Không thể từ chối phiếu.');
+        return null;
+      } finally {
+        setIsActionLoading(false);
+      }
+    },
+    [syncAfterMutation, handleCommandError]
+  );
+
+  const reviewReopenRequest = useCallback(
+    async (
+      ticketId: string,
+      requestId: string,
+      payload: {
+        expectedVersion: number;
+        approved: boolean;
+        reviewNote: string;
+        assigneeIds?: string[];
+      }
+    ) => {
+      setIsActionLoading(true);
+      try {
+        const dto = await ticketService.reviewReopenRequest(
+          ticketId,
+          requestId,
+          payload
+        );
+        const mapped = mapDetailDtoToTicket(dto);
+        syncAfterMutation(mapped);
+        toast.success(
+          payload.approved
+            ? 'Đã phê duyệt mở lại phiếu hỗ trợ.'
+            : 'Đã từ chối yêu cầu mở lại phiếu.'
+        );
+        return mapped;
+      } catch (err) {
+        await handleCommandError(
+          ticketId,
+          err,
+          'Không thể xét duyệt yêu cầu mở lại phiếu.'
+        );
+        return null;
+      } finally {
+        setIsActionLoading(false);
+      }
+    },
+    [syncAfterMutation, handleCommandError]
+  );
+
+  const updateTicketAssignment = useCallback(
+    async (
+      ticketId: string,
+      expectedVersion: number,
+      params: {
+        priority?: TicketPriority;
+        assignedToId?: string;
+        deadline?: string;
+      }
+    ) => {
+      setIsActionLoading(true);
+      try {
+        let currentVersion = expectedVersion;
+        let latestDto = null;
+
+        if (params.assignedToId) {
+          latestDto = await ticketService.updateAssignees(ticketId, {
+            userIds: [params.assignedToId],
+            expectedVersion: currentVersion,
+          });
+          currentVersion = latestDto.version;
+        }
+
+        if (params.priority) {
+          const backendPriority: BackendPriority =
+            params.priority === 'high'
+              ? 'HIGH'
+              : params.priority === 'low'
+              ? 'LOW'
+              : 'MEDIUM';
+          latestDto = await ticketService.updatePriority(ticketId, {
+            priority: backendPriority,
+            expectedVersion: currentVersion,
+          });
+          currentVersion = latestDto.version;
+        }
+
+        if (params.deadline) {
+          latestDto = await ticketService.updateDueDate(ticketId, {
+            dueDate: params.deadline,
+            expectedVersion: currentVersion,
+          });
+        }
+
+        if (latestDto) {
+          const mapped = mapDetailDtoToTicket(latestDto);
+          syncAfterMutation(mapped);
+          toast.success('Đã cập nhật phân công và mức độ ưu tiên.');
+          return mapped;
+        }
+        return null;
+      } catch (err) {
+        await handleCommandError(ticketId, err, 'Không thể cập nhật thông tin phiếu.');
+        return null;
+      } finally {
+        setIsActionLoading(false);
+      }
+    },
+    [syncAfterMutation, handleCommandError]
+  );
+
+  const addComment = useCallback(
+    async (ticketId: string, comment: string, internal = false) => {
+      try {
+        await ticketService.addAdminComment(ticketId, {
+          body: comment,
+          internal,
+        });
+        toast.success(internal ? 'Đã thêm ghi chú nội bộ.' : 'Đã gửi bình luận.');
+        await fetchTicketDetail(ticketId);
+      } catch (err) {
+        toast.error(mapTicketErrorMessage(err, 'Gửi bình luận thất bại.'));
+      }
+    },
+    [fetchTicketDetail]
+  );
+
+  return {
+    tickets,
+    selectedTicket,
+    setSelectedTicket,
+    usersList,
+    isLoading,
+    isDetailLoading,
+    isActionLoading,
+    loadTickets,
+    fetchTicketDetail,
+    claimTicket,
+    startTicket,
+    resolveTicket,
+    rejectTicket,
+    reviewReopenRequest,
+    updateTicketAssignment,
+    addComment,
+  };
+}

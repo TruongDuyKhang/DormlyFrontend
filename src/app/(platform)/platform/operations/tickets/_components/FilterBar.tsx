@@ -30,10 +30,11 @@ const priorities: { value: TicketPriority; label: string }[] = [
 ];
 
 const statuses: { value: TicketStatus; label: string }[] = [
-  { value: 'pending', label: 'Pending' },
-  { value: 'assigned', label: 'Assigned' },
+  { value: 'pending', label: 'Open (Unassigned)' },
+  { value: 'assigned', label: 'Open (Assigned)' },
   { value: 'in_progress', label: 'In Progress' },
-  { value: 'done', label: 'Done' },
+  { value: 'done', label: 'Resolved' },
+  { value: 'closed', label: 'Closed' },
   { value: 'rejected', label: 'Rejected' },
 ];
 

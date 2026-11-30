@@ -13,7 +13,9 @@ import {
   XCircle,
   Loader2,
   ArrowRightLeft,
+  type LucideIcon,
 } from "lucide-react";
+import { mapTicketErrorMessage } from "@/lib/ticketErrors";
 import type { CreateTicketPayload, TicketCategory } from "../types/ticket";
 import { transferRequestService } from "@/services/transferRequestService";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -53,7 +55,7 @@ export function CreateRequestModal({
     id: TicketCategory;
     labelKey: string;
     defaultLabel: string;
-    icon: any;
+    icon: LucideIcon;
     descKey: string;
     defaultDesc: string;
   }[] = [
@@ -193,9 +195,9 @@ export function CreateRequestModal({
         attachments,
       );
       handleClose();
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error("Failed to submit request:", e);
-      alert(e?.response?.data?.message || e?.message || "Gửi yêu cầu thất bại, vui lòng thử lại!");
+      alert(mapTicketErrorMessage(e, "Gửi yêu cầu thất bại, vui lòng thử lại!"));
     } finally {
       setIsSubmitting(false);
     }
@@ -315,6 +317,7 @@ export function CreateRequestModal({
                             {file.name}
                           </div>
                         ) : (
+                          // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={previewUrls[idx]}
                             alt={`Preview ${idx + 1}`}
