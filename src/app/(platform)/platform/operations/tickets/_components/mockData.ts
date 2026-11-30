@@ -1,6 +1,13 @@
 // app/(platform)/operations/tickets/_components/mockData.ts
 
-import { Ticket, TicketCategory, TicketPriority, TicketStatus } from './types';
+import type {
+  Ticket,
+  TicketCategory,
+  TicketComment,
+  TicketPriority,
+  TicketStatus,
+  TicketTimeline,
+} from './types';
 
 const categories: { value: TicketCategory; label: string }[] = [
   { value: 'electrical', label: 'Electrical' },
@@ -28,8 +35,8 @@ export const managers = [
   { id: 'm3', name: 'Khoa Nguyen', role: 'technician' },
 ];
 
-const generateTimeline = (ticketId: string, createdAt: string, status: TicketStatus, assignedTo?: string): any[] => {
-  const timeline = [];
+const generateTimeline = (ticketId: string, createdAt: string, status: TicketStatus, assignedTo?: string): TicketTimeline[] => {
+  const timeline: TicketTimeline[] = [];
   const createdDate = new Date(createdAt);
   
   timeline.push({
@@ -97,8 +104,8 @@ const generateTimeline = (ticketId: string, createdAt: string, status: TicketSta
   return timeline;
 };
 
-const generateComments = (ticketId: string): any[] => {
-  const comments = [];
+const generateComments = (ticketId: string): TicketComment[] => {
+  const comments: TicketComment[] = [];
   
   if (Math.random() > 0.5) {
     comments.push({
@@ -141,13 +148,25 @@ export const tickets: Ticket[] = Array.from({ length: 25 }, (_, i) => {
   
   const assignedTo = status !== 'pending' && Math.random() > 0.3 ? managers[Math.floor(Math.random() * managers.length)] : undefined;
   
+  const backendStatusMap: Record<TicketStatus, 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED' | 'REJECTED'> = {
+    pending: 'OPEN',
+    assigned: 'OPEN',
+    in_progress: 'IN_PROGRESS',
+    done: 'RESOLVED',
+    closed: 'CLOSED',
+    rejected: 'REJECTED',
+  };
+
   return {
     id: `TICKET-${String(i + 1).padStart(4, '0')}`,
+    code: `TKT-${String(i + 1).padStart(6, '0')}`,
     title: `${categories.find(c => c.value === category)?.label} issue in Room ${room}`,
     description: `The ${categories.find(c => c.value === category)?.label.toLowerCase()} is not working properly. Need immediate assistance.`,
     category,
     priority,
     status,
+    backendStatus: backendStatusMap[status],
+    version: 1,
     blockId: `block-${blocksListData.indexOf(block) + 1}`,
     blockName: block,
     floorLevel: floor,
@@ -162,6 +181,11 @@ export const tickets: Ticket[] = Array.from({ length: 25 }, (_, i) => {
       name: assignedTo.name,
       role: assignedTo.role as 'manager' | 'technician',
     } : undefined,
+    assignees: assignedTo ? [{
+      id: assignedTo.id,
+      name: assignedTo.name,
+      role: assignedTo.role as 'manager' | 'technician',
+    }] : [],
     assignedBy: assignedTo ? {
       id: managers[0].id,
       name: managers[0].name,

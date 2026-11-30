@@ -3,7 +3,7 @@
 
 import { TicketPriority, TicketStatus } from './types';
 import { cn } from '@/lib/utils';
-import { AlertCircle, AlertTriangle, CheckCircle, Clock, UserCheck, Wrench, XCircle } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Archive, CheckCircle, Clock, UserCheck, Wrench, XCircle } from 'lucide-react';
 
 // Priority badges - màu đậm hơn nữa
 const priorityConfig = {
@@ -60,20 +60,28 @@ const statusConfig = {
     borderColor: 'border-purple-400',
   },
   done: {
-    label: 'Done',
+    label: 'Resolved',
     icon: CheckCircle,
-    bgColor: 'bg-emerald-300',
+    bgColor: 'bg-emerald-200',
     textColor: 'text-emerald-900',
     iconColor: 'text-emerald-700',
-    borderColor: 'border-emerald-400',
+    borderColor: 'border-emerald-300',
+  },
+  closed: {
+    label: 'Closed',
+    icon: Archive,
+    bgColor: 'bg-stone-200',
+    textColor: 'text-stone-800',
+    iconColor: 'text-stone-600',
+    borderColor: 'border-stone-300',
   },
   rejected: {
     label: 'Rejected',
     icon: XCircle,
-    bgColor: 'bg-red-300',
+    bgColor: 'bg-red-200',
     textColor: 'text-red-900',
     iconColor: 'text-red-700',
-    borderColor: 'border-red-400',
+    borderColor: 'border-red-300',
   },
 };
 

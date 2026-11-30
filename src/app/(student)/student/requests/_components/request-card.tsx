@@ -1,7 +1,8 @@
 "use client";
 
-import { Calendar, Wrench, Building2, Users, ShieldAlert, Receipt, HelpCircle, Flag, ArrowRightLeft } from "lucide-react";
+import { Calendar, Wrench, Building2, Users, ShieldAlert, Receipt, HelpCircle, Flag, ArrowRightLeft, RefreshCw, Clock, type LucideIcon } from "lucide-react";
 import { motion } from "framer-motion";
+import { formatTicketDate, isPastTimestamp } from "@/lib/ticketUtils";
 import type { TicketSummary } from "../types/ticket";
 
 interface RequestCardProps {
@@ -24,7 +25,7 @@ const priorityConfig: Record<TicketSummary["priority"], { label: string; color: 
   URGENT: { label: "Urgent", color: "text-red-600" },
 };
 
-const categoryConfig: Record<TicketSummary["category"], { label: string; icon: any; color: string }> = {
+const categoryConfig: Record<TicketSummary["category"], { label: string; icon: LucideIcon; color: string }> = {
   MAINTENANCE: { label: "Maintenance", icon: Wrench, color: "bg-sky-600 text-white" },
   FACILITY: { label: "Facility", icon: Building2, color: "bg-teal-600 text-white" },
   ROOMMATE: { label: "Roommate", icon: Users, color: "bg-amber-600 text-white" },
@@ -35,9 +36,13 @@ const categoryConfig: Record<TicketSummary["category"], { label: string; icon: a
 };
 
 function isOverdue(ticket: TicketSummary) {
-  if (!ticket.dueDate) return false;
   const isOpenWork = ticket.status === "OPEN" || ticket.status === "IN_PROGRESS";
-  return isOpenWork && new Date(ticket.dueDate) < new Date(new Date().toDateString());
+  if (!isOpenWork) return false;
+  if (ticket.resolutionDueAt) {
+    return isPastTimestamp(ticket.resolutionDueAt);
+  }
+  if (!ticket.dueDate) return false;
+  return new Date(ticket.dueDate) < new Date(new Date().toDateString());
 }
 
 export function RequestCard({ ticket, onClick }: RequestCardProps) {
@@ -67,7 +72,24 @@ export function RequestCard({ ticket, onClick }: RequestCardProps) {
             </span>
             {overdue && (
               <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-700">
-                Overdue
+                Quá hạn
+              </span>
+            )}
+            {ticket.cycleNo && ticket.cycleNo > 1 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                <RefreshCw className="h-3 w-3" />
+                Chu kỳ #{ticket.cycleNo}
+              </span>
+            )}
+            {ticket.status === "RESOLVED" && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+                <Clock className="h-3 w-3" />
+                Chờ xác nhận
+              </span>
+            )}
+            {ticket.pendingReopenRequest && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                Chờ duyệt mở lại
               </span>
             )}
           </div>
@@ -84,7 +106,7 @@ export function RequestCard({ ticket, onClick }: RequestCardProps) {
           </span>
           <span className="flex items-center gap-1 text-xs text-stone-400">
             <Calendar className="h-3 w-3" />
-            {new Date(ticket.createdAt).toLocaleDateString()}
+            {formatTicketDate(ticket.createdAt)}
           </span>
           {ticket.assignees.length > 0 && (
             <span className="text-xs text-stone-400">

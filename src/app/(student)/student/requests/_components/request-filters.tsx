@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, Wrench, Building2, Users, ShieldAlert, Receipt, HelpCircle } from "lucide-react";
+import { Search, Wrench, Building2, Users, ShieldAlert, Receipt, HelpCircle, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { TabType } from "../types/ticket";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -32,8 +32,8 @@ export function RequestFilters({
     { id: "completed", key: "common.completed", defaultLabel: "Completed" },
   ];
 
-  const categories = [
-    { id: "all", key: "common.all", defaultLabel: "All", icon: null as any },
+  const categories: { id: string; key: string; defaultLabel: string; icon: LucideIcon | null }[] = [
+    { id: "all", key: "common.all", defaultLabel: "All", icon: null },
     { id: "MAINTENANCE", key: "student.catMaintenance", defaultLabel: "Maintenance", icon: Wrench },
     { id: "FACILITY", key: "student.catFacility", defaultLabel: "Facility", icon: Building2 },
     { id: "ROOMMATE", key: "student.catRoommate", defaultLabel: "Roommate", icon: Users },

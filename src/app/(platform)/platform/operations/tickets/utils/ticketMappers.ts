@@ -1,0 +1,296 @@
+// Mappers between Phase 3 Backend Ticket DTOs and Platform Operations Ticket view models
+import { ticketService } from '@/services/ticketService';
+import { formatCloseReason, parseIsoUtc } from '@/lib/ticketUtils';
+import type {
+  TicketDetailResponseDto,
+  TicketSummaryResponseDto,
+  TicketStatus as BackendTicketStatus,
+} from '@/types/models';
+import type {
+  Attachment,
+  Ticket,
+  TicketAssigneeInfo,
+  TicketCategory,
+  TicketPriority,
+  TicketStatus,
+  TicketTimeline,
+} from '../_components/types';
+
+function toIsoString(dateStr?: string | null): string {
+  const parsed = parseIsoUtc(dateStr);
+  return parsed ? parsed.toISOString() : new Date().toISOString();
+}
+
+export function mapBackendStatusToUiStatus(
+  status: BackendTicketStatus,
+  hasAssignees: boolean
+): TicketStatus {
+  switch (status) {
+    case 'OPEN':
+      return hasAssignees ? 'assigned' : 'pending';
+    case 'IN_PROGRESS':
+      return 'in_progress';
+    case 'RESOLVED':
+      return 'done';
+    case 'CLOSED':
+      return 'closed';
+    case 'REJECTED':
+      return 'rejected';
+    default:
+      return 'pending';
+  }
+}
+
+export function mapBackendPriorityToUiPriority(priority?: string): TicketPriority {
+  if (priority === 'CRITICAL' || priority === 'URGENT' || priority === 'HIGH') {
+    return 'high';
+  }
+  if (priority === 'LOW') {
+    return 'low';
+  }
+  return 'medium';
+}
+
+function mapAssignees(
+  assignees?: TicketSummaryResponseDto['assignees']
+): TicketAssigneeInfo[] {
+  return (assignees || []).map((a) => ({
+    id: a.id || a.userId || '',
+    name: a.fullName || a.email || 'Staff',
+    email: a.email,
+    role: 'manager',
+  }));
+}
+
+export function mapSummaryDtoToTicket(dto: TicketSummaryResponseDto): Ticket {
+  const assignees = mapAssignees(dto.assignees);
+  const status = mapBackendStatusToUiStatus(dto.status, assignees.length > 0);
+  const priority = mapBackendPriorityToUiPriority(dto.priority);
+  const creationTime = toIsoString(dto.createdAt);
+
+  const nodeName = dto.buildingNodeName || '';
+  const blockPrefix = nodeName.match(/^([A-Za-z]+)/)?.[1] || nodeName;
+  const floorNum = parseInt(nodeName.replace(/^[A-Za-z]+/, '').charAt(0), 10) || 1;
+
+  return {
+    id: dto.id,
+    code: dto.code || dto.id.slice(0, 8).toUpperCase(),
+    title: dto.title || 'Untitled Ticket',
+    description: '',
+    category: ((dto.category || 'other').toLowerCase() as TicketCategory) || 'other',
+    priority,
+    status,
+    backendStatus: dto.status,
+    blockId: blockPrefix,
+    blockName: blockPrefix ? `Block ${blockPrefix}` : 'Ký túc xá',
+    floorLevel: floorNum,
+    roomNumber: nodeName || '—',
+    createdBy: {
+      id: dto.reporterId || dto.reporterName || 'resident',
+      name: dto.reporterName || 'Sinh viên',
+      studentId: dto.reporterName || 'SV',
+    },
+    assignedTo: assignees[0],
+    assignees,
+    attachments: [],
+    comments: [],
+    timeline: [
+      {
+        id: `t-created-${dto.id}`,
+        action: 'Tạo phiếu hỗ trợ',
+        description: 'Phiếu đã được tiếp nhận vào hệ thống',
+        author: dto.reporterName || 'Sinh viên',
+        authorRole: 'student',
+        timestamp: creationTime,
+        icon: 'FileText',
+      },
+    ],
+    createdAt: creationTime,
+    updatedAt: toIsoString(dto.updatedAt || dto.createdAt),
+    deadline: dto.resolutionDueAt
+      ? toIsoString(dto.resolutionDueAt)
+      : dto.dueDate
+      ? toIsoString(dto.dueDate)
+      : undefined,
+    version: dto.version ?? 1,
+    cycleNo: dto.cycleNo,
+    allowedActions: dto.allowedActions,
+    responseDueAt: dto.responseDueAt,
+    resolutionDueAt: dto.resolutionDueAt,
+    closeReason: dto.closeReason,
+    pendingReopenRequest: dto.pendingReopenRequest,
+    needsReassignment: dto.needsReassignment,
+  };
+}
+
+export function mapDetailDtoToTicket(dto: TicketDetailResponseDto): Ticket {
+  const assignees = mapAssignees(dto.assignees);
+  const status = mapBackendStatusToUiStatus(dto.status, assignees.length > 0);
+  const priority = mapBackendPriorityToUiPriority(dto.priority);
+  const creationTime = toIsoString(dto.createdAt);
+
+  const nodeName = dto.buildingNodeName || '';
+  const blockPrefix = nodeName.match(/^([A-Za-z]+)/)?.[1] || '';
+  const floorNum = parseInt(nodeName.replace(/^[A-Za-z]+/, '').charAt(0), 10) || 1;
+
+  const mappedAttachments: Attachment[] = (dto.attachments || []).map((att) => {
+    const fileName =
+      att.originalFilename || att.originalFileName || att.storedFileName || 'attachment';
+    const isImg =
+      att.contentType?.startsWith('image/') ||
+      /\.(jpg|jpeg|png|gif|webp)$/i.test(fileName);
+    const isVid =
+      att.contentType?.startsWith('video/') || /\.(mp4|webm|ogg)$/i.test(fileName);
+    const rawUrl = att.url || att.fileUrl || att.storedFileName || '';
+
+    return {
+      id: att.id,
+      fileName,
+      fileSize: att.sizeBytes ?? att.fileSize ?? 0,
+      fileType: isImg ? 'image' : isVid ? 'video' : 'document',
+      fileUrl: ticketService.getAttachmentUrl(rawUrl),
+      uploadedAt: toIsoString(att.createdAt || dto.createdAt),
+    };
+  });
+
+  const mappedComments = (dto.comments || []).map((c) => ({
+    id: c.id,
+    authorId: c.authorId,
+    authorName: c.authorName || 'Người dùng',
+    authorRole: (c.authorId === dto.reporterId ? 'student' : 'staff') as
+      | 'student'
+      | 'staff',
+    content: c.body ?? c.content ?? '',
+    internal: c.internal,
+    createdAt: toIsoString(c.createdAt),
+  }));
+
+  const timeline: TicketTimeline[] = [
+    {
+      id: `t-created-${dto.id}`,
+      action: 'Tạo phiếu hỗ trợ',
+      description: 'Sinh viên gửi yêu cầu vào hệ thống',
+      author: dto.reporterName || 'Sinh viên',
+      authorRole: 'student',
+      timestamp: creationTime,
+      icon: 'FileText',
+    },
+  ];
+
+  if (dto.firstResponseAt) {
+    timeline.push({
+      id: `t-first-response-${dto.id}`,
+      action: 'Phản hồi đầu tiên',
+      description: 'Nhân viên bắt đầu tiếp nhận xử lý phiếu',
+      author: assignees[0]?.name || 'Nhân viên',
+      authorRole: 'manager',
+      timestamp: toIsoString(dto.firstResponseAt),
+      icon: 'Wrench',
+    });
+  }
+
+  if (dto.latestResolvedAt || dto.resolvedAt) {
+    timeline.push({
+      id: `t-resolved-${dto.id}`,
+      action: dto.status === 'REJECTED' ? 'Đã từ chối phiếu' : 'Hoàn tất xử lý',
+      description: dto.resolutionNote || 'Nhân viên đã đánh dấu xử lý xong',
+      author: assignees[0]?.name || 'Nhân viên',
+      authorRole: 'manager',
+      timestamp: toIsoString(dto.latestResolvedAt || dto.resolvedAt),
+      icon: dto.status === 'REJECTED' ? 'XCircle' : 'CheckCircle',
+    });
+  }
+
+  if (dto.closedAt) {
+    timeline.push({
+      id: `t-closed-${dto.id}`,
+      action: 'Đóng phiếu hỗ trợ',
+      description: formatCloseReason(dto.closeReason),
+      author:
+        dto.closeReason === 'STUDENT_CONFIRMED'
+          ? dto.reporterName || 'Sinh viên'
+          : 'Hệ thống / Ban quản lý',
+      authorRole: dto.closeReason === 'STUDENT_CONFIRMED' ? 'student' : 'admin',
+      timestamp: toIsoString(dto.closedAt),
+      icon: 'CheckCircle',
+    });
+  }
+
+  if (dto.reopenRequest) {
+    timeline.push({
+      id: `t-reopen-${dto.reopenRequest.id}`,
+      action:
+        dto.reopenRequest.status === 'PENDING'
+          ? 'Yêu cầu mở lại (Chờ duyệt)'
+          : dto.reopenRequest.status === 'APPROVED'
+          ? 'Đã phê duyệt mở lại'
+          : 'Đã từ chối mở lại',
+      description:
+        dto.reopenRequest.decisionReason ||
+        dto.reopenRequest.reviewNote ||
+        dto.reopenRequest.reason,
+      author:
+        dto.reopenRequest.reviewerName ||
+        dto.reopenRequest.requesterName ||
+        dto.reporterName ||
+        'Sinh viên',
+      authorRole: dto.reopenRequest.status === 'PENDING' ? 'student' : 'admin',
+      timestamp: toIsoString(
+        dto.reopenRequest.reviewedAt || dto.reopenRequest.requestedAt
+      ),
+      icon: dto.reopenRequest.status === 'REJECTED' ? 'XCircle' : 'UserCheck',
+    });
+  }
+
+  return {
+    id: dto.id,
+    code: dto.code || dto.id.slice(0, 8).toUpperCase(),
+    title: dto.title || 'Untitled Ticket',
+    description: dto.description || '',
+    category: ((dto.category || 'other').toLowerCase() as TicketCategory) || 'other',
+    priority,
+    status,
+    backendStatus: dto.status,
+    blockId: blockPrefix,
+    blockName: blockPrefix ? `Block ${blockPrefix}` : nodeName || 'Ký túc xá',
+    floorLevel: floorNum,
+    roomNumber: nodeName || '—',
+    createdBy: {
+      id: dto.reporterId || 'resident',
+      name: dto.reporterName || 'Sinh viên',
+      studentId: dto.reporterName || 'SV',
+    },
+    assignedTo: assignees[0],
+    assignees,
+    attachments: mappedAttachments,
+    comments: mappedComments,
+    timeline,
+    createdAt: creationTime,
+    updatedAt: toIsoString(dto.latestResolvedAt || dto.resolvedAt || dto.createdAt),
+    completedAt: dto.resolvedAt ? toIsoString(dto.resolvedAt) : undefined,
+    closedAt: dto.closedAt ? toIsoString(dto.closedAt) : undefined,
+    deadline: dto.resolutionDueAt
+      ? toIsoString(dto.resolutionDueAt)
+      : dto.dueDate
+      ? toIsoString(dto.dueDate)
+      : undefined,
+    resolutionNote: dto.resolutionNote ?? undefined,
+    rejectedReason:
+      dto.status === 'REJECTED' ? dto.resolutionNote ?? undefined : undefined,
+
+    // Phase 3
+    version: dto.version ?? 1,
+    cycleNo: dto.cycleNo,
+    allowedActions: dto.allowedActions,
+    responseDueAt: dto.responseDueAt,
+    resolutionDueAt: dto.resolutionDueAt,
+    confirmationDueAt: dto.confirmationDueAt,
+    confirmationRemindedAt: dto.confirmationRemindedAt,
+    reopenEligibleUntil: dto.reopenEligibleUntil,
+    closeReason: dto.closeReason,
+    pendingReopenRequest: dto.pendingReopenRequest,
+    needsReassignment: dto.needsReassignment,
+    reopenRequest: dto.reopenRequest,
+    replayed: dto.replayed,
+  };
+}

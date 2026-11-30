@@ -3,8 +3,9 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronRight, MapPin, User, Calendar, Paperclip, Image, Video, ChevronLeft, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { ChevronRight, MapPin, User, Calendar, Paperclip, Image as ImageIcon, Video, ChevronLeft, ChevronsLeft, ChevronsRight, RefreshCw, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { formatTicketDate } from '@/lib/ticketUtils';
 import { Ticket } from './types';
 import { StatusBadge } from './StatusBadge';
 
@@ -19,22 +20,22 @@ export function TicketsListView({ tickets, onTicketClick }: TicketsListViewProps
   const [currentPage, setCurrentPage] = useState(1);
   
   const totalPages = Math.ceil(tickets.length / ITEMS_PER_PAGE);
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const safePage = totalPages > 0 ? Math.min(currentPage, totalPages) : 1;
+  const startIndex = (safePage - 1) * ITEMS_PER_PAGE;
   const paginatedTickets = tickets.slice(startIndex, startIndex + ITEMS_PER_PAGE);
   
   const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return formatTicketDate(dateString);
   };
   
   const isOverdue = (ticket: Ticket) => {
     if (!ticket.deadline) return false;
-    if (ticket.status === 'done' || ticket.status === 'rejected') return false;
+    if (ticket.status === 'done' || ticket.status === 'closed' || ticket.status === 'rejected') return false;
     return new Date(ticket.deadline) < new Date();
   };
   
   const getAttachmentIcon = (fileType: string) => {
-    if (fileType === 'image') return <Image className="h-3 w-3" />;
+    if (fileType === 'image') return <ImageIcon className="h-3 w-3" />;
     if (fileType === 'video') return <Video className="h-3 w-3" />;
     return <Paperclip className="h-3 w-3" />;
   };
@@ -71,12 +72,24 @@ export function TicketsListView({ tickets, onTicketClick }: TicketsListViewProps
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-mono text-xs text-stone-500">{ticket.id}</span>
-                  {/* Chỉ hiển thị priority nếu ticket có priority và không phải pending */}
-                  {ticket.priority && ticket.status !== 'pending' && (
+                  <span className="font-mono text-xs font-medium text-stone-600">{ticket.code || ticket.id}</span>
+                  {/* Chỉ hiển thị priority nếu ticket có priority */}
+                  {ticket.priority && (
                     <StatusBadge type="priority" value={ticket.priority} size="sm" />
                   )}
                   <StatusBadge type="status" value={ticket.status} size="sm" />
+                  {ticket.cycleNo && ticket.cycleNo > 1 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 border border-amber-200">
+                      <RefreshCw className="h-3 w-3" />
+                      Chu kỳ #{ticket.cycleNo}
+                    </span>
+                  )}
+                  {ticket.pendingReopenRequest && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 border border-amber-300">
+                      <RotateCcw className="h-3 w-3" />
+                      Chờ duyệt mở lại
+                    </span>
+                  )}
                   {isOverdue(ticket) && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 border border-red-200">
                       <Calendar className="h-3 w-3" />
@@ -146,20 +159,20 @@ export function TicketsListView({ tickets, onTicketClick }: TicketsListViewProps
           <div className="flex items-center gap-1">
             <button
               onClick={() => handlePageChange(1)}
-              disabled={currentPage === 1}
+              disabled={safePage === 1}
               className={cn(
                 "rounded-md p-1.5 transition",
-                currentPage === 1 ? "text-stone-300 cursor-not-allowed" : "text-stone-500 hover:bg-white/40"
+                safePage === 1 ? "text-stone-300 cursor-not-allowed" : "text-stone-500 hover:bg-white/40"
               )}
             >
               <ChevronsLeft className="h-3.5 w-3.5" />
             </button>
             <button
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage === 1}
+              onClick={() => handlePageChange(safePage - 1)}
+              disabled={safePage === 1}
               className={cn(
                 "rounded-md p-1.5 transition",
-                currentPage === 1 ? "text-stone-300 cursor-not-allowed" : "text-stone-500 hover:bg-white/40"
+                safePage === 1 ? "text-stone-300 cursor-not-allowed" : "text-stone-500 hover:bg-white/40"
               )}
             >
               <ChevronLeft className="h-3.5 w-3.5" />
@@ -170,12 +183,12 @@ export function TicketsListView({ tickets, onTicketClick }: TicketsListViewProps
                 let pageNum;
                 if (totalPages <= 5) {
                   pageNum = i + 1;
-                } else if (currentPage <= 3) {
+                } else if (safePage <= 3) {
                   pageNum = i + 1;
-                } else if (currentPage >= totalPages - 2) {
+                } else if (safePage >= totalPages - 2) {
                   pageNum = totalPages - 4 + i;
                 } else {
-                  pageNum = currentPage - 2 + i;
+                  pageNum = safePage - 2 + i;
                 }
                 
                 return (
@@ -184,7 +197,7 @@ export function TicketsListView({ tickets, onTicketClick }: TicketsListViewProps
                     onClick={() => handlePageChange(pageNum)}
                     className={cn(
                       "h-7 w-7 rounded-md text-xs font-medium transition",
-                      currentPage === pageNum
+                      safePage === pageNum
                         ? "bg-[#c3a26c] text-white"
                         : "text-stone-600 hover:bg-white/40"
                     )}
@@ -196,21 +209,21 @@ export function TicketsListView({ tickets, onTicketClick }: TicketsListViewProps
             </div>
             
             <button
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage === totalPages}
+              onClick={() => handlePageChange(safePage + 1)}
+              disabled={safePage === totalPages}
               className={cn(
                 "rounded-md p-1.5 transition",
-                currentPage === totalPages ? "text-stone-300 cursor-not-allowed" : "text-stone-500 hover:bg-white/40"
+                safePage === totalPages ? "text-stone-300 cursor-not-allowed" : "text-stone-500 hover:bg-white/40"
               )}
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
             <button
               onClick={() => handlePageChange(totalPages)}
-              disabled={currentPage === totalPages}
+              disabled={safePage === totalPages}
               className={cn(
                 "rounded-md p-1.5 transition",
-                currentPage === totalPages ? "text-stone-300 cursor-not-allowed" : "text-stone-500 hover:bg-white/40"
+                safePage === totalPages ? "text-stone-300 cursor-not-allowed" : "text-stone-500 hover:bg-white/40"
               )}
             >
               <ChevronsRight className="h-3.5 w-3.5" />

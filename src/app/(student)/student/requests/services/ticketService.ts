@@ -1,5 +1,4 @@
-import { api, apiWithFile, baseUrl } from "@/lib/axios";
-import type { ApiResponse } from "@/types/api";
+import { ticketService as coreTicketService } from "@/services/ticketService";
 import type {
   TicketSummary,
   TicketDetail,
@@ -7,56 +6,83 @@ import type {
   TicketComment,
   CreateTicketPayload,
   CreateCommentPayload,
+  ConfirmTicketPayload,
+  ReworkTicketPayload,
+  ReopenTicketPayload,
 } from "../types/ticket";
 
-function buildMultipart(
-  data: CreateTicketPayload | CreateCommentPayload,
-  files?: File[]
-) {
-  const formData = new FormData();
-  // Backend đọc part "data" bằng @RequestPart -> phải gửi đúng content-type application/json
-  formData.append("data", new Blob([JSON.stringify(data)], { type: "application/json" }));
-  files?.forEach((file) => formData.append("files", file));
-  return formData;
-}
-
 export const ticketService = {
-  async createTicket(payload: CreateTicketPayload, files?: File[]) {
-    const formData = buildMultipart(payload, files);
-    const { data } = await apiWithFile.post<ApiResponse<TicketDetail>>(
-      "/api/users/me/tickets",
-      formData,
-      // ghi đè header mặc định để browser tự set boundary cho multipart
-      { headers: { "Content-Type": undefined } }
+  async createTicket(
+    payload: CreateTicketPayload,
+    files?: File[]
+  ): Promise<TicketDetail> {
+    const result = await coreTicketService.createTicket(payload, files);
+    return result as unknown as TicketDetail;
+  },
+
+  async getMyTickets(status?: TicketStatus): Promise<TicketSummary[]> {
+    const result = await coreTicketService.getMyTickets(status);
+    return result as unknown as TicketSummary[];
+  },
+
+  async getMyTicketDetail(ticketId: string): Promise<TicketDetail> {
+    const result = await coreTicketService.getMyTicketDetail(ticketId);
+    return result as unknown as TicketDetail;
+  },
+
+  async addComment(
+    ticketId: string,
+    payload: CreateCommentPayload,
+    files?: File[]
+  ): Promise<TicketComment> {
+    const result = await coreTicketService.addComment(ticketId, payload, files);
+    return result as unknown as TicketComment;
+  },
+
+  async confirmTicket(
+    ticketId: string,
+    payload: ConfirmTicketPayload,
+    idempotencyKey?: string
+  ): Promise<TicketDetail> {
+    const result = await coreTicketService.confirmTicket(
+      ticketId,
+      payload,
+      idempotencyKey
     );
-    return data.result;
+    return result as unknown as TicketDetail;
   },
 
-  async getMyTickets(status?: TicketStatus) {
-    const { data } = await api.get<ApiResponse<TicketSummary[]>>("/api/users/me/tickets", {
-      params: status ? { status } : undefined,
-    });
-    return data.result;
-  },
-
-  async getMyTicketDetail(ticketId: string) {
-    const { data } = await api.get<ApiResponse<TicketDetail>>(
-      `/api/users/me/tickets/${ticketId}`
+  async requestRework(
+    ticketId: string,
+    payload: ReworkTicketPayload,
+    files?: File[],
+    idempotencyKey?: string
+  ): Promise<TicketDetail> {
+    const result = await coreTicketService.requestRework(
+      ticketId,
+      payload,
+      files,
+      idempotencyKey
     );
-    return data.result;
+    return result as unknown as TicketDetail;
   },
 
-  async addComment(ticketId: string, payload: CreateCommentPayload, files?: File[]) {
-    const formData = buildMultipart(payload, files);
-    const { data } = await apiWithFile.post<ApiResponse<TicketComment>>(
-      `/api/users/me/tickets/${ticketId}/comments`,
-      formData,
-      { headers: { "Content-Type": undefined } }
+  async submitReopenRequest(
+    ticketId: string,
+    payload: ReopenTicketPayload,
+    files?: File[],
+    idempotencyKey?: string
+  ): Promise<TicketDetail> {
+    const result = await coreTicketService.submitReopenRequest(
+      ticketId,
+      payload,
+      files,
+      idempotencyKey
     );
-    return data.result;
+    return result as unknown as TicketDetail;
   },
 
-  attachmentUrl(url: string) {
-    return `${baseUrl}${url}`;
+  attachmentUrl(url: string): string {
+    return coreTicketService.getAttachmentUrl(url);
   },
 };
