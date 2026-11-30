@@ -2,6 +2,7 @@
 
 Always read and follow:
 
+- @CONVENTION.md (MANDATORY engineering architecture, folder layering, library policy, Zod form validation & pre-push guardrails)
 - skills/design-system.md
 - skills/luxury-editorial.md
 - skills/storytelling-motion.md
